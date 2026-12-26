@@ -2,11 +2,12 @@
    Loaded last. Radii stay concentric: canvas cards 16 · controls 12 · inner chips 8 · marks 4. */
 :root{
   --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F5F5; --surface-3:#EBEBEB;
-  --border:#EFEFEF; --border-strong:#E0E0E0;
-  --text:#111111; --text-2:#5C5C5C; --text-3:#8C8C8C;
+  --border:#EBF0F4; --border-strong:#DCE5EC;
+  --text:#111111; --text-2:#4F5861; --text-3:#87919A;
   --accent:#111111; --accent-hover:#2B2B2B; --accent-soft:#F0F0F0; --accent-fg:#FFFFFF; --accent-text:#111111;
-  --neutral-soft:#F2F2F2; --fill:#F5F5F5; --fill-hover:#EEEEEE;
-  --shadow-1:none; --focus:0 0 0 3px rgba(17,17,17,.10);
+  --neutral-soft:#F1F6FA; --fill:#F2F7FB; --fill-hover:#E7F1F8;
+  --shadow-1:none; --focus:0 0 0 3px rgba(82,175,230,.28);
+  --cmyk-grad:linear-gradient(90deg,#52AFE6 0%,#EB038D 55%,#F5F012 100%);
   --control-h:42px; --item-h:44px; --topbar-h:76px; --sidebar-w:256px;
 }
 [data-theme="dark"]{
@@ -14,8 +15,9 @@
   --border:#1F1F1F; --border-strong:#2E2E2E;
   --text:#F2F2F2; --text-2:#A8A8A8; --text-3:#7A7A7A;
   --accent:#F2F2F2; --accent-hover:#FFFFFF; --accent-soft:#1F1F1F; --accent-fg:#0E0E0E; --accent-text:#F2F2F2;
-  --neutral-soft:#1C1C1C; --fill:#1A1A1A; --fill-hover:#222222;
-  --shadow-1:none; --focus:0 0 0 3px rgba(255,255,255,.12);
+  --neutral-soft:#141A1F; --fill:#151B20; --fill-hover:#1C242B;
+  --shadow-1:none; --focus:0 0 0 3px rgba(82,175,230,.35);
+  --cmyk-grad:linear-gradient(90deg,#52AFE6 0%,#EB038D 55%,#F5F012 100%);
 }
 
 /* ---- shell: one canvas, hairline between sidebar and content ---- */
@@ -85,3 +87,28 @@ body,.app{background:var(--surface)}
 
 /* ---- menus / popovers keep a soft lift (they float above the canvas) ---- */
 .menu,.cb-pop,.nav-fly,.pop{border-color:var(--border);box-shadow:0 12px 32px -12px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.04)}
+
+/* ---- brand touch: CMYK gradient on the current page, the focus edge and the canvas top ---- */
+.nav a.on{position:relative;overflow:hidden}
+.nav a.on::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#52AFE6,#EB038D 60%,#F5F012)}
+.app.collapsed .nav .grail.on,.app.collapsed .nav a.on{position:relative;overflow:hidden}
+.app.collapsed .nav .grail.on::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:var(--cmyk-grad)}
+.app.collapsed .nav a.on::after{inset-inline:0;top:auto;bottom:0;width:auto;height:3px;background:var(--cmyk-grad)}
+.input:focus,.select:focus,textarea.input:focus,.ibox:focus-within{border-color:#52AFE6}
+.winbar::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--cmyk-grad);opacity:.9}
+.kpi .ico{color:var(--text)}
+.dash-grid .w:nth-child(4n+1) .kpi .ico,.kpi.card:nth-child(4n+1) .ico{box-shadow:inset 0 -2px 0 #52AFE6}
+.dash-grid .w:nth-child(4n+2) .kpi .ico,.kpi.card:nth-child(4n+2) .ico{box-shadow:inset 0 -2px 0 #EB038D}
+.dash-grid .w:nth-child(4n+3) .kpi .ico,.kpi.card:nth-child(4n+3) .ico{box-shadow:inset 0 -2px 0 #E0D800}
+.dash-grid .w:nth-child(4n+4) .kpi .ico,.kpi.card:nth-child(4n+4) .ico{box-shadow:inset 0 -2px 0 #111}
+
+/* ---- list toolbars: one row; search stays compact and widens over its neighbour when clicked ---- */
+@media (min-width:1200px){
+  .toolbar:has(> .grow){flex-wrap:nowrap}
+  .toolbar>.ibox:has(input[name=q]){flex:none;width:210px;min-width:0;position:relative;z-index:4;transition:width var(--dur-slow) var(--ease),margin var(--dur-slow) var(--ease),box-shadow var(--dur) var(--ease)}
+  .toolbar>.ibox:has(input[name=q]):focus-within{width:400px;margin-inline-end:-190px;box-shadow:var(--focus),0 12px 28px -14px rgba(0,0,0,.22)}
+  .toolbar>.cb,.toolbar>[data-cb]{flex:1 1 0;min-width:110px;max-width:220px}
+  .toolbar>.dr,.toolbar>[data-dr]{flex:none;min-width:0}
+  .toolbar .dr .dr-in{width:84px}
+  .toolbar>.btn,.toolbar>.grow+*{flex:none}
+}

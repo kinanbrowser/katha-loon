@@ -25,9 +25,18 @@ function roll(el, from, to) {
   el._raf = requestAnimationFrame(step);
 }
 
+// Toolbar combos read "All — Status"; in a one-row toolbar the field name alone is enough (empty already means all).
+function tidy(bar) {
+  bar.querySelectorAll(':scope > [data-cb] .cb-in[placeholder]').forEach(i => {
+    if (i.dataset.ph) return; const ph = i.getAttribute('placeholder'); const k = ph.indexOf(' — ');
+    if (k > 0) { i.dataset.ph = ph; i.setAttribute('placeholder', ph.slice(k + 3)); i.closest('[data-cb]').setAttribute('title', ph); }
+  });
+}
+
 function sync(card) {
   const bar = card.querySelector(':scope > .toolbar'); const tbl = card.querySelector('[data-rows] table.t, [data-tree] table.t');
   if (!bar) return;
+  tidy(bar);
   let pill = bar.querySelector('[data-pour]');
   if (!tbl) { if (pill) pill.hidden = true; return; }
   if (!pill) {
