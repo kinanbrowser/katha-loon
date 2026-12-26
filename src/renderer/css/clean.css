@@ -1,23 +1,21 @@
 /* ===== Clean: one white canvas, neutral blacks & greys, no frames — space and soft fills do the separating =====
    Loaded last. Radii stay concentric: canvas cards 16 · controls 12 · inner chips 8 · marks 4. */
 :root{
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F5F5; --surface-3:#EBEBEB;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F2F7FB; --surface-3:#E3EEF7;
   --border:#EBF0F4; --border-strong:#DCE5EC;
-  --text:#111111; --text-2:#4F5861; --text-3:#87919A;
-  --accent:#111111; --accent-hover:#2B2B2B; --accent-soft:#F0F0F0; --accent-fg:#FFFFFF; --accent-text:#111111;
+  --text:#111111; --text-2:#3B5568; --text-3:#7C95A8;
+  --accent:#111111; --accent-hover:#2B2B2B; --accent-soft:#EAF4FB; --accent-fg:#FFFFFF; --accent-text:#111111;
   --neutral-soft:#F1F6FA; --fill:#F2F7FB; --fill-hover:#E7F1F8;
   --shadow-1:none; --focus:0 0 0 3px rgba(82,175,230,.28);
-  --cmyk-grad:linear-gradient(90deg,#52AFE6 0%,#EB038D 55%,#F5F012 100%);
   --control-h:42px; --item-h:44px; --topbar-h:76px; --sidebar-w:256px;
 }
 [data-theme="dark"]{
-  --bg:#0E0E0E; --surface:#0E0E0E; --surface-2:#1A1A1A; --surface-3:#242424;
-  --border:#1F1F1F; --border-strong:#2E2E2E;
-  --text:#F2F2F2; --text-2:#A8A8A8; --text-3:#7A7A7A;
-  --accent:#F2F2F2; --accent-hover:#FFFFFF; --accent-soft:#1F1F1F; --accent-fg:#0E0E0E; --accent-text:#F2F2F2;
-  --neutral-soft:#141A1F; --fill:#151B20; --fill-hover:#1C242B;
+  --bg:#0B1014; --surface:#0B1014; --surface-2:#131C23; --surface-3:#1B2731;
+  --border:#17222B; --border-strong:#243441;
+  --text:#F2F7FA; --text-2:#A9BFCE; --text-3:#7590A3;
+  --accent:#F2F7FA; --accent-hover:#FFFFFF; --accent-soft:#16212A; --accent-fg:#0E0E0E; --accent-text:#F2F2F2;
+  --neutral-soft:#131C23; --fill:#131C23; --fill-hover:#1B2731;
   --shadow-1:none; --focus:0 0 0 3px rgba(82,175,230,.35);
-  --cmyk-grad:linear-gradient(90deg,#52AFE6 0%,#EB038D 55%,#F5F012 100%);
 }
 
 /* ---- shell: one canvas, hairline between sidebar and content ---- */
@@ -88,19 +86,16 @@ body,.app{background:var(--surface)}
 /* ---- menus / popovers keep a soft lift (they float above the canvas) ---- */
 .menu,.cb-pop,.nav-fly,.pop{border-color:var(--border);box-shadow:0 12px 32px -12px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.04)}
 
-/* ---- brand touch: CMYK gradient on the current page, the focus edge and the canvas top ---- */
+/* ---- brand touch: one logo colour (cyan) on the current page and the focus edge ---- */
+:root{--brand:#52AFE6}
 .nav a.on{position:relative;overflow:hidden}
-.nav a.on::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#52AFE6,#EB038D 60%,#F5F012)}
+.nav a.on::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--brand)}
 .app.collapsed .nav .grail.on,.app.collapsed .nav a.on{position:relative;overflow:hidden}
-.app.collapsed .nav .grail.on::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:var(--cmyk-grad)}
-.app.collapsed .nav a.on::after{inset-inline:0;top:auto;bottom:0;width:auto;height:3px;background:var(--cmyk-grad)}
-.input:focus,.select:focus,textarea.input:focus,.ibox:focus-within{border-color:#52AFE6}
-.winbar::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--cmyk-grad);opacity:.9}
-.kpi .ico{color:var(--text)}
-.dash-grid .w:nth-child(4n+1) .kpi .ico,.kpi.card:nth-child(4n+1) .ico{box-shadow:inset 0 -2px 0 #52AFE6}
-.dash-grid .w:nth-child(4n+2) .kpi .ico,.kpi.card:nth-child(4n+2) .ico{box-shadow:inset 0 -2px 0 #EB038D}
-.dash-grid .w:nth-child(4n+3) .kpi .ico,.kpi.card:nth-child(4n+3) .ico{box-shadow:inset 0 -2px 0 #E0D800}
-.dash-grid .w:nth-child(4n+4) .kpi .ico,.kpi.card:nth-child(4n+4) .ico{box-shadow:inset 0 -2px 0 #111}
+.app.collapsed .nav .grail.on::after,.app.collapsed .nav a.on::after{content:"";position:absolute;inset-inline:0;top:auto;bottom:0;width:auto;height:3px;background:var(--brand)}
+.input:focus,.select:focus,textarea.input:focus,.ibox:focus-within{border-color:var(--brand)}
+.kpi .ico{color:var(--text);box-shadow:inset 0 -2px 0 var(--brand)}
+.winbar .wb:hover{background:var(--fill-hover)}
+.winbar .wb:active{background:var(--surface-3)}
 
 /* ---- list toolbars: one row; search stays compact and widens over its neighbour when clicked ---- */
 @media (min-width:1200px){
