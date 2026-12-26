@@ -107,3 +107,26 @@ body,.app{background:var(--surface)}
   .toolbar .dr .dr-in{width:84px}
   .toolbar>.btn,.toolbar>.grow+*{flex:none}
 }
+
+/* ---- alignment: every control in a row is one height; inner radius follows the outer ---- */
+.seg{padding:4px;border:0;height:var(--control-h);align-items:stretch}
+.seg button{height:auto;border-radius:calc(var(--r-md) - 4px)}
+.seg.lg button{height:auto}
+.seg button.on{box-shadow:0 1px 2px rgba(17,17,17,.08)}
+.seg.sm{height:32px;padding:3px}.seg.sm button{border-radius:calc(var(--r-md) - 3px)}
+.wtools .seg{height:32px}
+.t .input,.t .ibox,.t .cb,.t .select,.t input.input,.t select.select{height:36px;border-radius:var(--r-sm)}
+.t .input,.t .cb .cb-in{font-size:var(--fs-sm)}
+.field>label,.fld>label{margin-bottom:var(--s15)}
+/* page header: title block takes the room, actions stay on the same line and align to its centre */
+@media (min-width:1200px){
+  .page-h{flex-wrap:nowrap;align-items:center}
+  .page-h>:first-child{flex:1 1 auto;min-width:0}
+  .page-h>.actions{flex:none;flex-wrap:nowrap}
+}
+.page-h>.actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.page-h h1 .chip{font-size:var(--fs-xs)}
+/* no frame inside a frame: card headers and the item table sit on the card itself */
+.card-h{border-bottom:0;padding-bottom:var(--s2)}
+.card-h h3{font-weight:700}
+.card .lines-wrap{border:0;border-radius:0}
