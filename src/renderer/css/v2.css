@@ -536,3 +536,16 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .relay[data-state=done] .rl-done{opacity:1;transform:none}
 .relay[data-state=done]{border-color:color-mix(in srgb,var(--success,#1E8E5A) 35%,var(--border))}
 @keyframes relayFill{0%{width:0}55%{width:62%}80%{width:74%}100%{width:86%}}
+
+/* ---------- Sateen: one shared light sweeps across every skeleton bone; real content develops in its wake ---------- */
+.sk{background:linear-gradient(100deg,var(--surface-3) 42%,color-mix(in srgb,var(--surface) 75%,var(--surface-3)) 50%,var(--surface-3) 58%) fixed;background-size:220vw 100%;animation:sateen 1.7s linear infinite}
+.sk::after{content:none}
+[dir=rtl] .sk{animation-name:sateen-rtl}
+@keyframes sateen{from{background-position:110vw 0}to{background-position:-110vw 0}}
+@keyframes sateen-rtl{from{background-position:-110vw 0}to{background-position:110vw 0}}
+.sateen-in{-webkit-mask-image:linear-gradient(to right,#000 40%,transparent 60%);mask-image:linear-gradient(to right,#000 40%,transparent 60%);-webkit-mask-size:250% 100%;mask-size:250% 100%;animation:develop .75s cubic-bezier(.4,0,.2,1) both}
+[dir=rtl] .sateen-in{-webkit-mask-image:linear-gradient(to left,#000 40%,transparent 60%);mask-image:linear-gradient(to left,#000 40%,transparent 60%)}
+@keyframes develop{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+[dir=rtl] .sateen-in{animation-name:develop-rtl}
+@keyframes develop-rtl{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+@media (prefers-reduced-motion: reduce){.sk{animation:none}.sateen-in{animation:none;-webkit-mask-image:none;mask-image:none}}

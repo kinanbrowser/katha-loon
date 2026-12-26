@@ -11,6 +11,7 @@ import { score, highlight as hiLite } from './lib/fuzzy.js';
 import { brandMark } from './lib/brand.js';
 import { wireInlet } from './lib/inlet.js';
 import { relayHtml, wireRelay } from './lib/relay.js';
+import { wireSateen } from './lib/sateen.js';
 import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
@@ -93,6 +94,7 @@ function renderShell() {
   if (window.innerWidth < 1200) $('.date', app)?.remove();
   wireInlet($('.sidebar', app));
   wireRelay($('[data-relay]', app));
+  wireSateen($('#content', app));
   refreshBadges();
   route();
 }
