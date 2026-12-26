@@ -58,15 +58,15 @@ function renderShell() {
   const tag = (L === 'en' ? c.tagline_en || c.tagline_ar : c.tagline_ar || c.tagline_en) || '';
   const collapsed = prefs.get('sidebar.collapsed', false);
   const logo = c.logo ? html`<img src="${c.logo}" alt="">` : brandMark();
-  const shut = prefs.get('nav.closed', []);
   const cur = (location.hash.slice(1) || '').split('?')[0];
   const link = i => html`<a href="#${i.route}" data-nav="${i.id}" title="${t('nav.' + i.id)}">${raw(ic(i.icon))}<span class="lbl">${t('nav.' + i.id)}</span>${i.badge ? html`<span class="badge-n mono hidden" data-badge="${i.badge}"></span><i class="dot hidden" data-dot="${i.badge}"></i>` : ''}</a>`;
   const navHtml = NAV.map(g => {
     const items = g.items.filter(i => ALL_ITEMS.includes(i) && can(i.mod, 'view'));
     if (!items.length) return '';
     if (!g.group) return html`<div class="ngrp solo">${items.map(link)}</div>`;
-    const open = !shut.includes(g.group) || items.some(i => cur.startsWith(i.route));
-    return html`<div class="ngrp ${open ? 'open' : ''}" data-grp="${g.group}"><button type="button" class="grail" data-fly="${g.group}" aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.' + g.group)}">${raw(ic(g.icon))}<i class="dot hidden"></i></button><button type="button" class="grp" data-act="grp" aria-expanded="${open}"><span class="lbl">${t('nav.' + g.group)}</span>${raw(ic('chev-down', 'sm gchev'))}</button><div class="gitems">${items.map(link)}</div></div>`;
+    // One section open at a time: the one holding the current page.
+    const open = items.some(i => cur.startsWith(i.route));
+    return html`<div class="ngrp ${open ? 'open' : ''}" data-grp="${g.group}"><button type="button" class="grail" data-fly="${g.group}" aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.' + g.group)}">${raw(ic(g.icon))}<i class="dot hidden"></i></button><button type="button" class="grp" data-act="grp" aria-expanded="${open}">${raw(ic(g.icon))}<span class="lbl">${t('nav.' + g.group)}</span><i class="dot hidden"></i>${raw(ic('chev-down', 'sm gchev'))}</button><div class="gitems">${items.map(link)}</div></div>`;
   });
   const u = S.user;
   mount(root, html`<div class="app ${collapsed ? 'collapsed' : ''}" id="app">
@@ -107,7 +107,7 @@ function onShellClick(e) {
   else if (act === 'theme') { const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setPrefs({ theme: next }); }
   else if (act === 'lang') setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' });
   else if (act === 'user') userMenu(a);
-  else if (act === 'grp') { const g = a.closest('.ngrp'); const open = !g.classList.contains('open'); g.classList.toggle('open', open); a.setAttribute('aria-expanded', String(open)); const sh = new Set(prefs.get('nav.closed', [])); if (open) sh.delete(g.dataset.grp); else sh.add(g.dataset.grp); prefs.set('nav.closed', [...sh]); }
+  else if (act === 'grp') openNavGroup(a.closest('.ngrp'), !a.closest('.ngrp').classList.contains('open'));
   else if (act === 'boxes') go('/cashboxes');
 }
 async function setPrefs(p) {
@@ -148,7 +148,11 @@ function userSettings() {
 }
 function applyUserPrefs() { let up = (S.user && S.user.prefs) || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } } document.documentElement.dataset.density = up.density || 'comfortable'; document.documentElement.dataset.motion = up.motion || 'full'; }
 /** collapsed rail: a section icon shows a dot when any of its items has a badge */
-function syncRailDots() { $$('.nav .ngrp[data-grp]').forEach(g => { const d = g.querySelector('.grail .dot'); if (d) d.classList.toggle('hidden', !g.querySelector('.gitems .badge-n:not(.hidden)')); }); }
+function syncRailDots() { $$('.nav .ngrp[data-grp]').forEach(g => { const has = !!g.querySelector('.gitems .badge-n:not(.hidden)'); g.querySelectorAll(':scope > .grail .dot, :scope > .grp .dot').forEach(d => d.classList.toggle('hidden', !has)); }); }
+// Accordion: opening a section closes the others.
+function openNavGroup(g, open = true) {
+  $$('.nav .ngrp[data-grp]').forEach(o => { const on = o === g && open; o.classList.toggle('open', on); o.querySelector(':scope > .grp')?.setAttribute('aria-expanded', String(on)); });
+}
 export { syncRailDots };
 async function logout() { if (!(await leaveOk())) return; await call('app.logout'); S.user = null; location.hash = ''; boot(); }
 export async function refreshBadges() {
@@ -185,7 +189,7 @@ async function route() {
   if (item && !can(item.mod, 'view') && !(p === '/settings/users' && can('users', 'view'))) return go(first ? first.route : '/profile');
   lastHash = location.hash;
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navId));
-  $$('.nav .ngrp[data-grp]').forEach(g => g.querySelector('.grail')?.classList.toggle('on', !!g.querySelector('.gitems a.on'))); syncRailDots();
+  $$('.nav .ngrp[data-grp]').forEach(g => { const on = !!g.querySelector('.gitems a.on'); g.querySelector('.grail')?.classList.toggle('on', on); g.classList.toggle('cur', on); if (on && !g.classList.contains('open')) openNavGroup(g); }); syncRailDots();
   if (current && current.page && current.page.cleanup) current.page.cleanup();
   document.querySelectorAll('.menu').forEach(m => m.remove());
   while (topOverlay()) topOverlay().close();

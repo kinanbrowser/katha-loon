@@ -130,3 +130,20 @@ body,.app{background:var(--surface)}
 .card-h{border-bottom:0;padding-bottom:var(--s2)}
 .card-h h3{font-weight:700}
 .card .lines-wrap{border:0;border-radius:0}
+
+/* ---- sidebar sections: section headers are items with icons; one section open; its pages hang off a guide line ---- */
+.sidebar .nav button.grp{height:var(--item-h);margin-top:0;padding:0 var(--s4);gap:var(--s35);color:var(--text-2);font-size:var(--fs-md);font-weight:500;letter-spacing:0;border-radius:var(--r-md)}
+.sidebar .nav button.grp>svg:first-child{width:var(--ic-md);height:var(--ic-md);flex:none}
+.sidebar .nav button.grp:hover{background:var(--fill);color:var(--text)}
+.sidebar .nav .ngrp.cur>button.grp{color:var(--text);font-weight:600}
+.sidebar .nav button.grp .gchev{color:var(--text-3);margin-inline-start:auto}
+.sidebar .nav button.grp .dot{width:6px;height:6px;border-radius:var(--r-round);background:var(--brand)}
+.sidebar .nav .ngrp.open>button.grp .dot{display:none}
+.nav .ngrp+.ngrp{margin-top:0}
+.nav .ngrp.solo{margin-bottom:var(--s1)}
+.nav .ngrp[data-grp] .gitems{position:relative;padding-inline-start:calc(var(--s4) + var(--ic-md) / 2 + var(--s35));margin:var(--s05) 0 var(--s2)}
+.nav .ngrp[data-grp] .gitems::before{content:"";position:absolute;inset-inline-start:calc(var(--s4) + var(--ic-md) / 2);top:4px;bottom:4px;width:1px;background:var(--border-strong)}
+.nav .ngrp[data-grp] .gitems a{height:38px;padding:0 var(--s3);font-size:var(--fs-md)}
+.nav .ngrp[data-grp] .gitems a>svg{display:none}
+.nav .ngrp[data-grp]:not(.open) .gitems{display:none}
+.app.collapsed .nav .ngrp[data-grp] .gitems a>svg{display:block}
