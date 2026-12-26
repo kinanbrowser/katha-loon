@@ -9,6 +9,7 @@ import { longDate, hijri, todayISO, fmtMoney } from './lib/fmt.js';
 import { autoUpgrade } from './lib/kit.js';
 import { score, highlight as hiLite } from './lib/fuzzy.js';
 import { brandMark } from './lib/brand.js';
+import { wireInlet } from './lib/inlet.js';
 import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
@@ -88,6 +89,7 @@ function renderShell() {
   $('.search', app).addEventListener('keydown', e => { if (e.key === 'Enter') openPalette(); });
   $('.sb-user', app).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userMenu($('.sb-user', app)); } });
   if (window.innerWidth < 1200) $('.date', app)?.remove();
+  wireInlet($('.sidebar', app));
   refreshBadges();
   route();
 }

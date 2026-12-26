@@ -497,3 +497,23 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .prd-sh h4{font-size:var(--fs-md);font-weight:600}
 .prd-units td{vertical-align:middle}.prd-units td:first-child{min-width:140px}
 .lines-adds{display:flex;flex-wrap:wrap}
+
+/* ---------- Inlet: active nav item = a bay of the page background fused to the sidebar's content-facing edge ---------- */
+.sidebar{position:relative;border-inline-end-width:0}
+.sidebar::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;width:1px;pointer-events:none;z-index:3;
+  background:linear-gradient(to bottom,var(--border) 0,var(--border) var(--ink-a,-1px),transparent var(--ink-a,-1px),transparent var(--ink-b,-1px),var(--border) var(--ink-b,-1px),var(--border) 100%)}
+.nav{position:relative}
+.nav>*:not(.nav-ink){position:relative;z-index:1}
+.nav-ink{--r:12px;position:absolute;inset-inline-start:var(--ink-start,var(--s3));inset-inline-end:0;top:0;height:0;z-index:0;pointer-events:none;
+  background:var(--bg);border-start-start-radius:var(--r-md);border-end-start-radius:var(--r-md);opacity:0;transition:opacity var(--dur) var(--ease),inset-inline-start var(--dur) var(--ease)}
+.nav-ink.on{opacity:1}
+.nav-ink::before,.nav-ink::after{content:"";position:absolute;inset-inline-end:0;width:var(--r);height:var(--r)}
+.nav-ink::before{bottom:100%;background:radial-gradient(circle at 0 0,transparent calc(var(--r) - .5px),var(--bg) var(--r))}
+.nav-ink::after{top:100%;background:radial-gradient(circle at 0 100%,transparent calc(var(--r) - .5px),var(--bg) var(--r))}
+[dir=rtl] .nav-ink::before{background:radial-gradient(circle at 100% 0,transparent calc(var(--r) - .5px),var(--bg) var(--r))}
+[dir=rtl] .nav-ink::after{background:radial-gradient(circle at 100% 100%,transparent calc(var(--r) - .5px),var(--bg) var(--r))}
+.sidebar:has(.nav-ink.on) .nav a.on,.app.collapsed .sidebar:has(.nav-ink.on) .nav .grail.on{background:transparent;box-shadow:none}
+.nav a.on::before,.app.collapsed .nav .grail.on::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;width:3px;border-radius:var(--r-pill);background:var(--hint)}
+.app.collapsed .nav a.on::before{inset-inline-start:2px}
+/* Larder: one rail tooltip that glides between items */
+.tip.side.glide{transition:opacity var(--dur-fast) var(--ease),top var(--dur) cubic-bezier(.65,0,.35,1),left var(--dur) cubic-bezier(.65,0,.35,1)}
