@@ -1828,5 +1828,12 @@
     "sym_ar": "Symbol (Arabic)",
     "sym_en": "Symbol (English)",
     "sym_hint": "Shown in the unit column of printed invoices; leave empty to print the name."
+  },
+  "relay": {
+    "backup": "Back up",
+    "working": "Saving a copy…",
+    "done": "Saved",
+    "last": "Last copy {t}",
+    "never": "No copies yet"
   }
 }

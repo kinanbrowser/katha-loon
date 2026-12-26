@@ -517,3 +517,22 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .app.collapsed .nav a.on::before{inset-inline-start:2px}
 /* Larder: one rail tooltip that glides between items */
 .tip.side.glide{transition:opacity var(--dur-fast) var(--ease),top var(--dur) cubic-bezier(.65,0,.35,1),left var(--dur) cubic-bezier(.65,0,.35,1)}
+
+/* ---------- Relay: backup (later: cloud sync) button; label rolls into a filling groove, then a check ---------- */
+.relay{--w:auto;position:relative;display:inline-flex;align-items:center;gap:var(--s2);height:var(--control-h-sm,32px);padding:0 var(--s3);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface);color:var(--text-2);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;overflow:hidden;transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.relay:hover{background:var(--surface-2);color:var(--text)}
+.relay:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.relay svg{width:16px;height:16px;flex:none}
+.relay .rl-ic,.relay .rl-lbl{display:inline-flex;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+.relay .rl-groove{position:absolute;inset-inline:var(--s3);top:50%;height:6px;margin-top:-3px;border-radius:var(--r-pill);background:var(--surface-3);opacity:0;transform:scaleX(.4);transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.relay .rl-groove i{position:absolute;inset-block:0;inset-inline-start:0;width:0;border-radius:inherit;background:var(--hint)}
+.relay .rl-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:var(--s15);color:var(--success,#1E8E5A);opacity:0;transform:translateY(60%);transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.relay .rl-done b{font-weight:600}
+.relay[data-state=busy] .rl-ic,.relay[data-state=busy] .rl-lbl,.relay[data-state=done] .rl-ic,.relay[data-state=done] .rl-lbl{opacity:0;transform:translateY(-60%)}
+.relay[data-state=busy] .rl-groove{opacity:1;transform:none}
+.relay[data-state=busy] .rl-groove i{animation:relayFill 1.6s cubic-bezier(.2,.7,.2,1) forwards}
+.relay[data-state=done] .rl-groove{opacity:0;transform:scaleX(1.1)}
+.relay[data-state=done] .rl-groove i{width:100%}
+.relay[data-state=done] .rl-done{opacity:1;transform:none}
+.relay[data-state=done]{border-color:color-mix(in srgb,var(--success,#1E8E5A) 35%,var(--border))}
+@keyframes relayFill{0%{width:0}55%{width:62%}80%{width:74%}100%{width:86%}}

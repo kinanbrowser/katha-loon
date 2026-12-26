@@ -10,6 +10,7 @@ import { autoUpgrade } from './lib/kit.js';
 import { score, highlight as hiLite } from './lib/fuzzy.js';
 import { brandMark } from './lib/brand.js';
 import { wireInlet } from './lib/inlet.js';
+import { relayHtml, wireRelay } from './lib/relay.js';
 import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
@@ -79,6 +80,7 @@ function renderShell() {
       <div class="search" data-act="palette" role="button" tabindex="0">${raw(ic('search', 'sm'))}<span class="ph">${t('top.search')}</span><span class="kbd">Ctrl K</span></div>
       <span class="grow"></span>
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
+      ${can('settings', 'edit') ? raw(relayHtml()) : ''}
       <button class="btn btn-icon" data-act="lang" title="${t('top.lang')}">${raw(ic('globe', 'sm'))}</button>
       <button class="btn btn-icon" data-act="theme" title="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}">${raw(ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'sm'))}</button>
     </header>
@@ -90,6 +92,7 @@ function renderShell() {
   $('.sb-user', app).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userMenu($('.sb-user', app)); } });
   if (window.innerWidth < 1200) $('.date', app)?.remove();
   wireInlet($('.sidebar', app));
+  wireRelay($('[data-relay]', app));
   refreshBadges();
   route();
 }
