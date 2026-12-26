@@ -550,21 +550,24 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 @keyframes develop-rtl{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
 @media (prefers-reduced-motion: reduce){.sk{animation:none}.sateen-in{animation:none;-webkit-mask-image:none;mask-image:none}}
 
-/* ---------- Pour: result-count pill; ink pours in while a filter is on, press to drain (clear filters) ---------- */
-.pour{position:relative;display:inline-flex;align-items:center;gap:var(--s15);height:30px;padding:0 var(--s3);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface);color:var(--text-2);font:inherit;font-size:var(--fs-sm);overflow:hidden;cursor:default;isolation:isolate;transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease),padding var(--dur) var(--ease)}
-.pour .pr-n{font-weight:700;color:var(--text);min-width:1ch;text-align:center;transition:color var(--dur) var(--ease)}
-.pour .pr-fill{position:absolute;inset:-1px;z-index:-1;background:var(--accent);clip-path:circle(0% at var(--pour-x,12%) 50%);transition:clip-path .55s cubic-bezier(.65,0,.35,1)}
+/* ---------- Pour: result-count chip inside the search box; ink pours in while a filter is on, press to clear ---------- */
+.pour{position:relative;display:inline-flex;align-items:center;gap:var(--s15);height:30px;padding:0 var(--s25);border:0;border-radius:var(--r-2xs);background:var(--surface-2);color:var(--text-3);font:inherit;font-size:var(--fs-xs);overflow:hidden;cursor:default;isolation:isolate;transition:color var(--dur) var(--ease)}
+.pour .pr-n{font-weight:700;color:var(--text-2);min-width:1ch;text-align:center;transition:color var(--dur) var(--ease)}
+.pour .pr-fill{position:absolute;inset:0;z-index:-1;background:var(--accent-soft);clip-path:circle(0% at var(--pour-x,12%) 50%);transition:clip-path .55s cubic-bezier(.65,0,.35,1)}
 [dir=rtl] .pour .pr-fill{--pour-x:88%}
 .pour .pr-x{display:inline-flex;width:0;opacity:0;overflow:hidden;transition:width var(--dur) var(--ease),opacity var(--dur) var(--ease)}
-.pour .pr-x svg{width:14px;height:14px}
-.pour.full{cursor:pointer;color:var(--accent-fg);border-color:var(--accent)}
-.pour.full .pr-n{color:var(--accent-fg)}
+.pour .pr-x svg{width:13px;height:13px}
+.pour.full{cursor:pointer;color:var(--text-2)}
+.pour.full .pr-n{color:var(--text)}
 .pour.full .pr-fill{clip-path:circle(150% at var(--pour-x,12%) 50%)}
-.pour.full .pr-x{width:14px;opacity:1}
-.pour.full:hover .pr-fill{background:var(--accent-hover)}
-.pour:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pour.full .pr-x{width:13px;opacity:1}
+.pour.full:hover .pr-fill{background:var(--surface-3)}
+.pour:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pour[hidden]{display:none}
-.pour.in-box{flex:none;height:24px;padding:0 var(--s25);margin-inline-start:auto;font-size:var(--fs-xs)}
+.pour.in-box{flex:none;margin-inline:auto 4px}
+/* toolbar filters shrink before anything wraps */
+.toolbar>.ibox{width:auto;flex:0 1 260px;min-width:190px}
+.toolbar>.cb,.toolbar>[data-cb]{flex:0 1 220px;min-width:140px}
 .ibox:has(> .pour:focus):not(:has(input:focus)){border-color:var(--border-strong);box-shadow:none}
 
 /* ---------- Toast Stack: peeking pile (newest on top, tinted by type); hover fans out; swipe sideways to dismiss ---------- */
@@ -582,3 +585,4 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .toasts .toast.out.swiped{--sc:1}
 .toasts .toast{animation:none}
 @starting-style{.toasts .toast{opacity:0;transform:translate(0,24px) scale(.96)}}
+@media (min-width:1400px){.toolbar:has(> .grow){flex-wrap:nowrap}.toolbar:has(> .grow)>.dr,.toolbar:has(> .grow)>[data-dr]{flex:0 1 300px;min-width:230px}.toolbar:has(> .grow)>*{min-width:0}.toolbar:has(> .grow)>.btn{flex:none}}
