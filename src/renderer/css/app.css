@@ -1,4 +1,4 @@
-/* ===== AdShop UI — one system per component. Logical properties only (RTL/LTR safe). ===== */
+/* ===== KTHA LOON UI — one system per component. Logical properties only (RTL/LTR safe). ===== */
 :root{--sidebar-w-collapsed:72px}
 html{font-size:var(--fs-md)}
 body{overflow:hidden;user-select:none}
@@ -500,3 +500,14 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-
 .splash img{width:min(460px,60vw);height:auto}
 .splash i{display:block;width:160px;height:3px;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--cmyk-c),var(--cmyk-m),var(--cmyk-y),var(--cmyk-k));background-size:300% 100%;animation:splashBar 1.4s var(--ease) infinite alternate}
 @keyframes splashBar{from{background-position:0 0}to{background-position:100% 0}}
+
+/* ---------- custom window title bar (frameless window): controls at the far right, larger ---------- */
+:root{--winbar-h:36px}
+body{padding-top:var(--winbar-h)}
+.app,.login{height:calc(100vh - var(--winbar-h))}
+.winbar{position:fixed;top:0;left:0;right:0;height:var(--winbar-h);z-index:300;display:flex;justify-content:flex-end;align-items:stretch;background:var(--bg);direction:ltr;-webkit-app-region:drag;user-select:none}
+.winbar .wb{width:54px;height:100%;display:grid;place-items:center;border:0;background:transparent;color:var(--text-2);cursor:pointer;-webkit-app-region:no-drag;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.winbar .wb:hover{background:var(--surface-2);color:var(--text)}
+.winbar .wb[data-w=close]:hover{background:#C42B1C;color:#fff}
+.winbar .wb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.winbar svg{width:19px;height:19px;display:block}

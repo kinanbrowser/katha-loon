@@ -1,4 +1,4 @@
-; AdShop — Windows x64 installer (NSIS 3, MUI2). Built by scripts/build-win.js from dist/win-unpacked.
+﻿; KTHA LOON — Windows x64 installer (NSIS 3, MUI2). Built by scripts/build-win.js from dist/win-unpacked.
 ; Per-user install (no admin rights), Arabic + English UI, Start menu + desktop shortcuts, clean uninstaller.
 ; User data (%APPDATA%\AdShop: database + backups) is NOT removed on uninstall.
 Unicode true
@@ -10,16 +10,16 @@ SetCompressorDictSize 64
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "2.1.2"
 !endif
 !ifndef SRC_DIR
   !error "SRC_DIR (win-unpacked) must be defined"
 !endif
 !ifndef OUT_FILE
-  !define OUT_FILE "AdShop-Setup-${VERSION}-x64.exe"
+  !define OUT_FILE "KTHA-LOON-Setup-${VERSION}-x64.exe"
 !endif
-!define APP "AdShop"
-!define APP_EXE "AdShop.exe"
+!define APP "KTHA LOON"
+!define APP_EXE "KTHA LOON.exe"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
@@ -55,7 +55,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "${APP}"
 LangString SC_DESC ${LANG_ARABIC} "إدارة مطبعة الدعاية والإعلان"
 LangString SC_DESC ${LANG_ENGLISH} "Advertising & printing shop manager"
 LangString RUNNING ${LANG_ARABIC} "البرنامج يعمل حالياً. أغلقه ثم اضغط موافق للمتابعة."
-LangString RUNNING ${LANG_ENGLISH} "AdShop is running. Close it, then press OK to continue."
+LangString RUNNING ${LANG_ENGLISH} "KTHA LOON is running. Close it, then press OK to continue."
 
 Function .onInit
   ${IfNot} ${RunningX64}
@@ -68,7 +68,7 @@ Function un.onInit
   !insertmacro MUI_UNGETLANGUAGE
 FunctionEnd
 
-Section "AdShop" SecMain
+Section "KTHA LOON" SecMain
   SectionIn RO
   SetShellVarContext current
   ; refuse to overwrite a running instance (file in use)

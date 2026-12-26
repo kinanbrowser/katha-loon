@@ -97,7 +97,7 @@ export function sortable(lists, opts) {
     if (e.button !== 0) return;
     const node = e.target.closest(itemSel); if (!node || !containers().includes(node.parentElement)) return;
     if (handleSel && !e.target.closest(handleSel)) return;
-    if (e.target.closest('input,select,textarea,button:not(.dh),a,[contenteditable]') && !e.target.closest(handleSel || '.dh')) return;
+    if (e.target.closest(opts.ignore || 'input,select,textarea,button:not(.dh),a,[contenteditable]') && !e.target.closest(handleSel || '.dh')) return;
     const sx = e.clientX, sy = e.clientY; let started = false;
     if (e.pointerType === 'mouse') e.preventDefault();
     const mm = ev => { if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) { started = true; start(e, node); node.ownerDocument.getSelection()?.removeAllRanges(); } if (started) { ev.preventDefault(); move(ev); } };

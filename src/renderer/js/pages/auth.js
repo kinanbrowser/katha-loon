@@ -19,7 +19,7 @@ function brandPanel() {
 /** Company logo + name above the form title — only when the brand panel (which carries the large logo) is hidden (< 1000px). */
 function identity() {
   const c = S.settings.company || {}; const L = getLang();
-  const name = (L === 'en' ? c.name_en || c.name_ar : c.name_ar || c.name_en) || 'AdShop';
+  const name = (L === 'en' ? c.name_en || c.name_ar : c.name_ar || c.name_en) || 'KTHA LOON';
   return html`<div class="lp-id"><div class="lp-logo">${c.logo ? html`<img src="${c.logo}" alt="">` : brandMark()}</div><b>${name}</b></div>`;
 }
 function topToggles() {
@@ -54,7 +54,7 @@ export function login(root, { onDone }) {
           <label class="check"><input type="checkbox" name="remember"${remembered ? raw(' checked') : ''}><span>${t('login.remember')}</span></label>
           <button type="submit" class="btn btn-primary btn-block lp-submit">${t('login.submit')}</button>
         </div>
-        <footer class="lp-meta"><span>AdShop</span><span>${t('app.version')} <span class="mono" dir="ltr">${S.info.version}</span></span></footer>
+        <footer class="lp-meta"><span>KTHA LOON</span><span>${t('app.version')} <span class="mono" dir="ltr">${S.info.version}</span></span></footer>
       </form></div>
     </section>${brandPanel()}</div>`);
     const f = $('form', root);

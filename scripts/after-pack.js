@@ -1,4 +1,4 @@
-// electron-builder afterPack hook: embed icon + version info into AdShop.exe without wine (pure-JS resedit).
+// electron-builder afterPack hook: embed icon + version info into KTHA LOON.exe without wine (pure-JS resedit).
 const path = require('path'); const fs = require('fs');
 exports.default = async function afterPack(ctx) {
   if (ctx.electronPlatformName !== 'win32') return;
@@ -12,7 +12,7 @@ exports.default = async function afterPack(ctx) {
   const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
   const ver = ctx.packager.appInfo.version.split('.').map(Number);
   vi.setFileVersion(ver[0], ver[1], ver[2], 0, 1033); vi.setProductVersion(ver[0], ver[1], ver[2], 0, 1033);
-  vi.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'AdShop', FileDescription: 'AdShop — Advertising & Printing Shop Manager', CompanyName: 'AdShop', LegalCopyright: 'AdShop', OriginalFilename: 'AdShop.exe', InternalName: 'AdShop' });
+  vi.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'KTHA LOON', FileDescription: 'KTHA LOON — Advertising & Printing Shop Manager', CompanyName: 'KTHA LOON', LegalCopyright: 'KTHA LOON', OriginalFilename: 'KTHA LOON.exe', InternalName: 'KTHA LOON' });
   vi.outputToResourceEntries(res.entries);
   res.outputResource(exeFile);
   fs.writeFileSync(exe, Buffer.from(exeFile.generate()));

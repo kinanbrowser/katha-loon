@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "AdShop",
+    "name": "KTHA LOON",
     "version": "Version",
     "currency": "SAR",
     "currency_long": "Saudi Riyal",
@@ -354,7 +354,7 @@
     "customize": "Customize",
     "done": "Done",
     "reset": "Reset",
-    "edit_hint": "Drag cards by the handle to reorder, change size (S/M/L) or hide what you don't need. Saved for your account only.",
+    "edit_hint": "Drag a card from anywhere to reorder it, change size (S/M/L) or hide what you don't need. Saved for your account only.",
     "hidden_w": "Hidden cards:"
   },
   "wo": {
@@ -1602,7 +1602,7 @@
     "checks_ok": "All checks passed",
     "checks_bad": "Some checks failed — see the results",
     "pcsid_ok": "Production CSID issued",
-    "disclaimer": "AdShop implements ZATCA's technical rules and tests them against the developer portal, but it is not an officially certified solution; test in simulation before production."
+    "disclaimer": "KTHA LOON implements ZATCA's technical rules and tests them against the developer portal, but it is not an officially certified solution; test in simulation before production."
   },
   "pd": {
     "title": "Print designer",
@@ -1719,7 +1719,7 @@
     "export": "Export encrypted backup",
     "exported": "Saved: {p}",
     "restore_file": "Restore from a file",
-    "restore_note": "Accepts AdShop backups and encrypted .adshopx files (you'll be asked for the password). A safety copy of your current data is kept first.",
+    "restore_note": "Accepts KTHA LOON backups and encrypted .adshopx files (you'll be asked for the password). A safety copy of your current data is kept first.",
     "need_pw": "Backup password",
     "need_pw_note": "Enter the password used when this backup was exported."
   },

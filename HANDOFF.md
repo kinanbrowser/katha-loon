@@ -1,4 +1,4 @@
-# AdShop — Technical Handoff
+# KTHA LOON — Technical Handoff
 
 Windows desktop app (Electron 45, Chromium 142) for an advertising/printing shop. Arabic RTL by default, full English LTR, light/dark themes.
 No runtime network access: fonts (IBM Plex Sans Arabic, OFL), icons and all assets are bundled.
@@ -32,7 +32,8 @@ src/
   main/
     main.js          App lifecycle, app:// protocol (serves renderer + i18n with strict CSP), single IPC channel,
                      auto backups, dialogs (logo/avatar/attachments), window hardening
-    api.js           Allow-listed IPC method table: auth/lock gate -> permission check -> validated core call
+    api.js           Entry for the IPC API (implementation split under api/: context.js, settings.js, methods/*.js)
+    services/        backups.js, files.js (export/import), dialogs.js (native file pickers)
     printer.js       Hidden, JS-disabled BrowserWindow -> webContents.print() (system dialog) or printToPDF()
   preload/preload.js  contextBridge: window.adshop.call(method, plainJson) — method allow-list, JSON cloning
   renderer/         Vanilla ES modules (no framework)
@@ -127,13 +128,13 @@ Permissions matrix: modules `dashboard, work_orders, quotations, receipts, payme
 ## 6. Tests & tools
 
 ```bash
-npm test                         # 24 unit tests (node --test test/*.test.js)
+npm test                         # 56 unit tests (node --test test/*.test.js)
 node scripts/seed.js [dir]       # realistic sample DB (default .tmp/seed/adshop.db)
 node scripts/integrity.js [db]   # integrity report (exit 1 on failure)
 TZ=Asia/Riyadh xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/e2e.js [outDir]
                                  # real Electron run: screenshots AR/EN light/dark, UI posting flow, PDFs + page checks
 npm start                        # run the app (ADSHOP_USER_DATA=<dir> to use another data folder)
-node scripts/build-win.js        # Windows x64: dist/win-unpacked, portable zip, NSIS installer (needs `makensis`)
+node scripts/build-win.js        # Windows x64: dist/win-unpacked, portable zip, NSIS installer (uses PATH makensis or electron-builder's cached NSIS)
 ```
 Sample logins in the seeded DB: `sami.admin / Admin@123` (admin), `nora.acc / Acc@1234` (accountant), `fahad.staff / Staff@123` (staff).
 
@@ -148,8 +149,9 @@ i18n key/placeholder parity, renderer words module sync.
 ## 7. Windows packaging
 
 `scripts/build-win.js`: electron-builder (`dir` + `zip`, x64) → `scripts/after-pack.js` embeds the icon and version resource into
-`AdShop.exe` with **resedit** (pure JS, no wine/rcedit) → system **makensis** compiles `build/installer.nsi`
-(per-user install to `%LOCALAPPDATA%\Programs\AdShop`, AR/EN language selection, Start-menu + desktop shortcuts, uninstaller registered in HKCU).
+`KTHA LOON.exe` with **resedit** (pure JS, no wine/rcedit) → **makensis** (system PATH or electron-builder cache) compiles `build/installer.nsi`
+(per-user install to `%LOCALAPPDATA%\Programs\KTHA LOON`, AR/EN language selection, Start-menu + desktop shortcuts, uninstaller registered in HKCU).
+User data stays in `%APPDATA%\AdShop` (pinned in main.js) so existing databases and backups remain reachable.
 Works on Linux x64/arm64 without wine. Binaries are **not code-signed**.
 
 ## 8. Known limits

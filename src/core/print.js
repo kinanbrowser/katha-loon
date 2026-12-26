@@ -22,6 +22,18 @@ function tr(lang) {
   };
 }
 
+const LOGO_DIR = path.join(__dirname, '../renderer/img/brand');
+let lockupPng = null, markPng = null;
+const pngData = f => { try { return 'data:image/png;base64,' + require('fs').readFileSync(path.join(LOGO_DIR, f)).toString('base64'); } catch (_) { return ''; } };
+/** Full brand logo for every printout: the owner's uploaded logo, or the bundled full KTHA LOON lockup while the logo is still the default square mark. */
+function printLogo(c) {
+  const own = c && c.logo && /^data:image\/(png|jpeg|webp);base64,/.test(c.logo) ? c.logo : '';
+  if (markPng === null) markPng = pngData('mark-512.png');
+  if (own && own !== markPng) return own;
+  if (lockupPng === null) lockupPng = pngData('lockup.png');
+  return lockupPng || own;
+}
+
 const M = v => `<span class="num">${fmtMoney(v || 0)}</span>`;
 const Mz = v => (v ? M(v) : '<span class="z">—</span>');
 
@@ -30,8 +42,6 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
   const P = S.print || {}; const m = P.margins || { top: 20, right: 14, bottom: 18, left: 14 };
   const size = (paper || P.paper || 'A4') + (landscape ? ' landscape' : '');
   const small = paper === 'A5';
-  const c = S.company || {};
-  const cname = (lang === 'en' ? c.name_en || c.name_ar : c.name_ar || c.name_en) || '';
   const fontDir = ctx.fontDir;
   const font = w => `url("file://${path.join(fontDir, `IBMPlexSansArabic-${w}.woff2`).replace(/\\/g, '/')}")`;
   const printed = `${t('common.printed_at', { date: D.greg(ctx.today) + ' ' + ctx.time })} · ${t('common.printed_by', { name: ctx.userName || '' })}`;
@@ -49,8 +59,7 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
 @font-face{font-family:"P";src:${font('SemiBold')};font-weight:600}
 @font-face{font-family:"P";src:${font('Bold')};font-weight:700}
 @page{size:${size};margin:${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
-  @top-${startSide}{content:${cssStr(cname)};${hdr}text-align:${startSide}}
-  @top-${endSide}{content:${cssStr(title + (number ? ' · ' + number : ''))};${hdr}text-align:${endSide}}
+  @top-${startSide}{content:${cssStr(title + (number ? ' · ' + number : ''))};${hdr}text-align:${startSide}}
   @bottom-${startSide}{content:${pageContent};${mb}text-align:${startSide};vertical-align:top;padding-top:2mm}
   @bottom-${endSide}{content:${cssStr(printed + footerText)};${mb}text-align:${endSide};vertical-align:top;padding-top:2mm}
 }
@@ -59,12 +68,10 @@ html,body{background:#fff;color:#111}
 body{font-family:"P",sans-serif;font-size:${small ? 10 : 10.5}pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .z{color:#9AAEAC}
-.lh{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:2px solid #11100D}
-.lh img{width:${small ? 48 : 60}px;height:${small ? 48 : 60}px;object-fit:contain}
-.lh h1{font-size:${small ? 14 : 17}pt;font-weight:700;color:#11100D;line-height:1.3}
-.lh .sub{font-size:9pt;color:#475A58}
-.lh>div:nth-child(-n+2){min-width:0}
-.lh .ids{margin-inline-start:auto;text-align:end;font-size:9pt;color:#475A58;line-height:1.7;white-space:nowrap;flex:none}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:10px;border-bottom:2px solid #11100D}
+.lh img{height:${small ? 38 : 50}px;width:auto;max-width:${small ? 190 : 250}px;object-fit:contain}
+.lh .sub{font-size:9pt;color:#475A58;min-width:0}
+.lh .ids{text-align:end;font-size:9pt;color:#475A58;line-height:1.7;white-space:nowrap;flex:none}
 .extra{font-size:9pt;color:#475A58;margin-top:4px}
 .title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:${small ? 10 : 14}px 0 10px}
 .title h2{font-size:${small ? 13 : 15}pt;font-weight:700}
@@ -119,12 +126,13 @@ ${body}
 
 function letterhead(ctx) {
   const { lang, settings: S } = ctx; const t = tr(lang); const c = S.company || {}; const P = S.print || {};
-  const name = lang === 'en' ? c.name_en || c.name_ar : c.name_ar || c.name_en;
-  const tag = lang === 'en' ? c.tagline_en || c.tagline_ar : c.tagline_ar || c.tagline_en;
+  // The full logo lockup already carries the brand name: print the logo once (left side) and contact/ids only.
   const addr = lang === 'en' ? c.address_en || c.address_ar : c.address_ar || c.address_en;
-  const logo = P.show_logo !== false && c.logo && /^data:image\/(png|jpeg|webp);base64,/.test(c.logo) ? `<img src="${c.logo}" alt="">` : '';
+  const logoData = P.show_logo !== false ? printLogo(c) : ''; const logo = logoData ? `<img src="${logoData}" alt="">` : '';
   const ids = [c.cr ? `${esc(t('set.cr'))}: <span class="num">${esc(c.cr)}</span>` : '', c.vat_no ? `${esc(t('set.vat_no'))}: <span class="num">${esc(c.vat_no)}</span>` : ''].filter(Boolean).join('<br>');
-  return `<div class="lh">${logo}<div><h1>${esc(name)}</h1><div class="sub">${esc(tag || '')}${tag && addr ? ' — ' : ''}${esc(addr || '')}${c.phone ? ` · <span class="num">${esc(c.phone)}</span>` : ''}</div></div><div class="ids">${ids}</div></div>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
+  const contact = `<div class="sub">${esc(addr || '')}${addr && c.phone ? ' · ' : ''}${c.phone ? `<span class="num">${esc(c.phone)}</span>` : ''}</div>`;
+  const idBox = ids ? `<div class="ids">${ids}</div>` : '';
+  return `<div class="lh">${lang === 'ar' ? contact + idBox + logo : logo + idBox + contact}</div>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
 }
 
 const dateCell = (iso, lang) => `<span class="num">${D.greg(iso)}</span>`;
@@ -334,4 +342,4 @@ function render(kind, data, ctx) {
   throw new Error('BAD_TYPE');
 }
 
-module.exports = { render, esc, tr, shell, letterhead, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };
+module.exports = { render, esc, tr, shell, letterhead, printLogo, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };

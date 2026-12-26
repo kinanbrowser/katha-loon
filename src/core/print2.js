@@ -120,18 +120,16 @@ function docShell(ctx, { title, number, body, stamp, paper, landscape, thermal }
   return html.replace('</style>', css(ctx, { small: paper === 'A5' }) + '</style>');
 }
 function letterhead2(ctx) {
-  const S = ctx.settings; const c = S.company || {}; const P = S.print || {}; const pos = P.logo_position || 'start';
-  const logo = P.show_logo !== false && c.logo && /^data:image\/(png|jpeg|webp);base64,/.test(c.logo) ? `<img class="logo" src="${c.logo}" alt="">` : '';
-  const nameA = c.name_ar || c.name_en, nameE = c.name_en || '';
-  const tagA = c.tagline_ar || '', tagE = c.tagline_en || '';
+  const S = ctx.settings; const c = S.company || {}; const P = S.print || {};
+  // The full logo lockup already carries the brand name: print the logo once on the left, and the ids only.
+  const logoData = P.show_logo !== false ? P1.printLogo(c) : ''; const logo = logoData ? `<img class="logo" src="${logoData}" alt="">` : '';
   const idRow = (k, v) => `<tr><td class="lk">${esc(BI[k][0])}${ctx.bi ? ` <small>${esc(BI[k][1])}</small>` : ''}</td><td>${N(v)}</td></tr>`;
   const ids = `<table class="ids">${c.vat_no ? idRow('vat_no', c.vat_no) : ''}${c.cr ? idRow('cr', c.cr) : ''}${c.phone ? idRow('phone', c.phone) : ''}${c.email ? `<tr><td colspan="2">${N(c.email)}</td></tr>` : ''}</table>`;
   const A = P.accent || '#11100D';
-  const center = pos === 'center';
-  return `<div class="lh2" style="display:grid;grid-template-columns:${center ? '1fr auto 1fr' : 'auto 1fr auto'};align-items:center;gap:14px;padding-bottom:9px;border-bottom:2px solid ${A}">
-  ${center ? `<div style="font-size:8.6pt;color:#475A58;line-height:1.6">${ids}</div>${logo ? `<div style="text-align:center">${logo}<div style="font-weight:700;color:${A};font-size:13pt">${esc(nameA)}</div></div>` : `<div style="text-align:center;font-weight:700;color:${A};font-size:15pt">${esc(nameA)}</div>`}<div style="text-align:end;font-size:9pt;color:#475A58" dir="ltr">${esc(nameE)}<br>${esc(tagE)}</div>`
-  : `${pos === 'start' ? logo || '<span></span>' : '<span></span>'}<div style="min-width:0"><div style="font-size:15.5pt;font-weight:700;color:${A};line-height:1.25">${esc(nameA)}</div>${ctx.bi && nameE ? `<div style="font-size:10pt;font-weight:600;color:#475A58" dir="ltr">${esc(nameE)}</div>` : ''}<div style="font-size:8.4pt;color:#64767A">${esc(ctx.lang === 'en' ? tagE || tagA : tagA)}</div></div><div style="font-size:8.6pt;color:#475A58;line-height:1.5">${pos === 'end' && logo ? logo : ''}${ids}</div>`}
-</div><style>.lh2 img.logo{width:58px;height:58px;object-fit:contain;display:block}.lh2 table.ids{border-collapse:collapse;font-size:8.4pt;color:#475A58;margin-inline-start:auto}.lh2 table.ids td{padding:1px 0 1px 8px;text-align:start;white-space:nowrap}[dir=rtl] .lh2 table.ids td{padding:1px 8px 1px 0}.lh2 table.ids td.lk{color:#64767A}.lh2 table.ids td.lk small{font-size:7pt;color:#8A9D9A}${center ? '.lh2 img.logo{margin:0 auto}' : ''}</style>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
+  const idBox = `<div style="min-width:0;font-size:8.6pt;color:#475A58;line-height:1.5">${ids}</div>`;
+  return `<div class="lh2" style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:9px;border-bottom:2px solid ${A}">
+  ${ctx.lang === 'ar' ? idBox + logo : logo + idBox}
+</div><style>.lh2 img.logo{height:48px;width:auto;max-width:240px;object-fit:contain;display:block}.lh2 table.ids{border-collapse:collapse;font-size:8.4pt;color:#475A58}.lh2 table.ids td{padding:1px 0 1px 8px;text-align:start;white-space:nowrap}[dir=rtl] .lh2 table.ids td{padding:1px 8px 1px 0}.lh2 table.ids td.lk{color:#64767A}.lh2 table.ids td.lk small{font-size:7pt;color:#8A9D9A}</style>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
 }
 
 function sellerOf(ctx) { const c = ctx.settings.company || {}; return { name: c.name_ar, name_en: c.name_en, vat_no: c.vat_no, cr: c.cr, building_no: c.building_no, street: c.street, district: c.district, city: c.city, postal_code: c.postal_code, additional_no: c.additional_no, country: 'SA', phone: c.phone }; }
@@ -186,9 +184,7 @@ function invoice(ctx, inv) {
   const left = [inv.kind !== 'invoice' ? `<div class="box"><h4>${lbl(ctx, 'reason', { stack: false })}</h4>${esc(inv.reason || '')}</div>` : '', wordsHtml, breakdown, bank, notes, terms, qr && qrPos === 'bottom' ? `<div class="box" style="display:flex;align-items:center;gap:10px">${qrSvg(qr, 27)}<div style="font-size:7.6pt;color:#64767A">${esc(ctx.lang === 'en' ? 'Scan to verify with ZATCA (Fatoora)' : 'امسح الرمز للتحقق عبر تطبيق فاتورة')}</div></div>` : ''].filter(Boolean).join('<div style="height:8px"></div>');
   const stampImg = P.show_stamp !== false && (ctx.settings.company || {}).stamp ? `<img src="${ctx.settings.company.stamp}" alt="">` : '';
   const sign = P.show_signatures !== false ? `<div class="sg" style="--n:3"><div>${lbl(ctx, 'seller_sign', { stack: false })}</div><div>${stampImg}${lbl(ctx, 'stamp', { stack: false })}</div><div>${lbl(ctx, 'receiver_sign', { stack: false })}</div></div>` : '';
-  const zu = inv.uuid || (inv.zatca && inv.zatca.uuid); const zi = inv.icv || (inv.zatca && inv.zatca.icv) || '';
-  const zmeta = zu ? `<div class="small-meta">UUID ${esc(zu)} · ICV ${esc(zi)}${inv.zatca && inv.zatca.pih ? ' · PIH ' + esc(inv.zatca.pih) : ''}${inv.zatca && inv.zatca.status ? ' · ZATCA ' + esc(inv.zatca.status) : ''}</div>` : '';
-  const body = `${band}${metaHtml}${parties}${table}<div class="endblk"><div class="foot"><div>${left}</div>${totals}</div>${sign}</div>${zmeta}`;
+  const body = `${band}${metaHtml}${parties}${table}<div class="endblk"><div class="foot"><div>${left}</div>${totals}</div>${sign}</div>`;
   const title = ctx.lang === 'en' ? tEn : tAr;
   return docShell(ctx, { title, number: inv.number, body, paper: P.paper === 'A5' ? 'A5' : 'A4', stamp: inv.status === 'draft' ? 'draft' : inv.status === 'cancelled' ? 'cancelled' : null });
 }
@@ -209,9 +205,9 @@ function thermal(ctx, inv) {
 .c{text-align:center}.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 h1{font-size:${fs + 2.6}pt;font-weight:700;line-height:1.25}h2{font-size:${fs + 1.2}pt;font-weight:700;margin:2mm 0 0}.sub{font-size:${fs - 1}pt}
 hr{border:0;border-top:1px dashed #000;margin:2mm 0}.row{display:flex;justify-content:space-between;gap:2mm}.row.b{font-weight:700;font-size:${fs + 1.4}pt}
-.it{padding:.6mm 0;border-bottom:1px dotted #999;break-inside:avoid}.it .nm{font-weight:600}.qr{margin:2mm auto 0}img.lg{max-width:22mm;max-height:16mm;display:block;margin:0 auto 1mm}
+.it{padding:.6mm 0;border-bottom:1px dotted #999;break-inside:avoid}.it .nm{font-weight:600}.qr{margin:2mm auto 0}img.lg{max-width:56mm;max-height:16mm;width:auto;height:auto;display:block;margin-block:0 1mm;margin-inline:0 auto}
 </style></head><body>
-${c.logo && P.show_logo !== false ? `<img class="lg" src="${c.logo}" alt="">` : ''}<div class="c"><h1>${esc(c.name_ar || c.name_en)}</h1>${c.name_en ? `<div class="sub" dir="ltr">${esc(c.name_en)}</div>` : ''}
+${(() => { const lg = P.show_logo !== false ? P1.printLogo(c) : ''; return lg ? `<img class="lg" src="${lg}" alt="">` : ''; })()}<div class="c">
 <div class="sub">${esc(BI.vat_no[0])} | VAT: <span class="num">${esc(c.vat_no || '')}</span></div>${c.cr ? `<div class="sub">${esc(BI.cr[0])}: <span class="num">${esc(c.cr)}</span></div>` : ''}<div class="sub">${esc(addressLines(sellerOf(ctx), ctx))}</div>
 <h2>${esc(BI[kind][0])}</h2><div class="sub" dir="ltr">${esc(BI[kind][1])}</div></div><hr>
 ${row(`${esc(BI.number[0])} / No.`, esc(inv.number || '—'))}${row(`${esc(BI.issue_date[0])} / Date`, `${esc(D.greg(inv.date))} ${esc(inv.issue_time || '')}`)}${inv.kind !== 'invoice' ? row(`${esc(BI.ref_invoice[0])}`, esc(inv.ref_number || '')) : ''}

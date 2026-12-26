@@ -1,10 +1,10 @@
 {
   "name": "adshop",
-  "productName": "AdShop",
+  "productName": "KTHA LOON",
   "version": "2.1.2",
-  "description": "AdShop — advertising & printing shop management (Arabic/English)",
+  "description": "KTHA LOON — advertising & printing shop management (Arabic/English)",
   "main": "src/main/main.js",
-  "author": "AdShop",
+  "author": "KTHA LOON",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -28,9 +28,10 @@
   },
   "build": {
     "appId": "sa.adshop.app",
-    "productName": "AdShop",
-    "copyright": "AdShop",
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "productName": "KTHA LOON",
+    "copyright": "KTHA LOON",
+    "artifactName": "KTHA-LOON-${version}-${os}-${arch}.${ext}",
+    "executableName": "KTHA LOON",
     "directories": {
       "output": "dist",
       "buildResources": "build"

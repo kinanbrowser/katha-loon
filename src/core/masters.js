@@ -219,6 +219,28 @@ function login(core, username, password) {
   db.tx(() => { db.run('UPDATE users SET last_login=?, failed_attempts=0, locked_until=NULL WHERE id=?', [core.nowISO(), u.id]); core.audit('login', 'user', u.id); });
   return publicUser(core, u.id);
 }
+/** Unlock the lock screen with the same failed-attempt lockout as login. */
+function verifyUnlock(core, password) {
+  const db = core.db; const sec = { max_attempts: 5, lockout_minutes: 15, ...(core.settings().security || {}) };
+  const me = core.user || fail('NOT_LOGGED_IN');
+  const u = db.get('SELECT * FROM users WHERE id=?', [me.id]) || fail('NOT_LOGGED_IN');
+  if (u.locked_until && u.locked_until > core.nowISO()) {
+    db.tx(() => core.audit('unlock_locked', 'user', u.id, {}));
+    fail('ACCOUNT_LOCKED', { minutes: Math.max(1, Math.ceil((Date.parse(u.locked_until) - core.now().getTime()) / 60000)) });
+  }
+  if (!auth.verifyPassword(String(password || ''), u.pass_hash)) {
+    db.tx(() => {
+      core.audit('unlock_failed', 'user', u.id, {});
+      const n = (u.failed_attempts || 0) + 1;
+      const lock = sec.max_attempts > 0 && n >= sec.max_attempts ? new Date(core.now().getTime() + sec.lockout_minutes * 60000).toISOString() : null;
+      db.run('UPDATE users SET failed_attempts=?, locked_until=? WHERE id=?', [lock ? 0 : n, lock, u.id]);
+      if (lock) core.audit('account_locked', 'user', u.id, { minutes: sec.lockout_minutes });
+    });
+    fail('BAD_LOGIN', sec.max_attempts > 0 ? { left: Math.max(0, sec.max_attempts - ((u.failed_attempts || 0) + 1)) } : {});
+  }
+  db.tx(() => { db.run('UPDATE users SET failed_attempts=0, locked_until=NULL WHERE id=?', [u.id]); core.audit('unlock', 'user', u.id); });
+  return true;
+}
 function withPerms(core, u) { const role = u.role_id ? core.db.get('SELECT * FROM roles WHERE id=?', [u.role_id]) : null; u._role = role; u._perms = auth.effectivePerms(u, role); return u; }
 function unlockUser(core, id) { return core.db.tx(() => { core.db.run('UPDATE users SET failed_attempts=0, locked_until=NULL WHERE id=?', [V.id(id, 'id')]); core.audit('unlock', 'user', id); }); }
 /** Per-user preferences (dashboard layout, theme, language, table settings). */
@@ -287,4 +309,4 @@ function firstRun(core, x) {
   });
 }
 
-module.exports = { saveRole, deleteRole, listRoles, unlockUser, savePrefs, withPerms, DEFAULT_CATEGORIES, saveBox, listBoxes, setActive, saveSupplier, listSuppliers, saveEmployee, listEmployees, saveCategory, listCategories, listUsers, saveUser, setUserActive, login, publicUser, updateProfile, needsSetup, firstRun };
+module.exports = { saveRole, deleteRole, listRoles, unlockUser, verifyUnlock, savePrefs, withPerms, DEFAULT_CATEGORIES, saveBox, listBoxes, setActive, saveSupplier, listSuppliers, saveEmployee, listEmployees, saveCategory, listCategories, listUsers, saveUser, setUserActive, login, publicUser, updateProfile, needsSetup, firstRun };

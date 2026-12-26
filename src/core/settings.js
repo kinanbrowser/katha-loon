@@ -13,7 +13,7 @@ const DEFAULTS = {
   cost_centers_enabled: false,
   zatca: { phase: 1, env: 'developer', auto_submit: true, qr_position: 'top' },
   dashboard: null,
-  security: { max_attempts: 5, lockout_minutes: 15, encrypt_db: true, backup_keep: 15, backup_every_hours: 6 },
+  security: { max_attempts: 5, lockout_minutes: 15, backup_keep: 15, backup_every_hours: 6 },
   default_box_id: null,
   quotation_validity_days: 15,
   quotation_terms_ar: 'الأسعار شاملة ضريبة القيمة المضافة 15%.\nيُدفع 50% عند الاعتماد والباقي عند التسليم.\nمدة التنفيذ تبدأ من تاريخ اعتماد التصميم.',

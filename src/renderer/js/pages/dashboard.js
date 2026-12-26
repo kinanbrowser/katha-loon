@@ -111,7 +111,8 @@ export async function render(host, ctx) {
     ${edit ? html`<div class="notice info dash-tip">${raw(ic('info', 'sm'))}<span>${t('dash.edit_hint')}</span></div>${hid.length ? html`<div class="dash-tray"><span class="faint small">${t('dash.hidden_w')}</span>${hid.map(id => html`<button type="button" class="chip plain dash-add" data-show="${id}">${raw(ic('plus', 'sm'))}${t(W[id][2])}</button>`)}</div>` : ''}` : ''}
     <div class="dash-grid${edit ? ' dash-edit' : ''}" data-grid>${vis.map(widget)}</div>`);
     if (sorter) sorter.destroy(); sorter = null;
-    if (edit) sorter = sortable([host.querySelector('[data-grid]')], { item: '.w', handle: '.dh', grid: true, label: n => n.getAttribute('aria-label'),
+    if (edit) sorter = sortable([host.querySelector('[data-grid]')], { item: '.w', grid: true, ignore: 'input,select,textarea,button:not(.dh),[contenteditable]', label: n => n.getAttribute('aria-label'),
+      messages: { grab: n => t('wo.dnd_grab', { x: n }), moved: (n, i) => t('wo.dnd_moved', { x: n, i }), drop: n => t('wo.dnd_drop', { x: n }), cancel: n => t('wo.dnd_cancel', { x: n }) },
       onDrop: ({ order }) => { const vis2 = order.map(n => n.dataset.w); lay.order = [...vis2, ...lay.order.filter(x => !vis2.includes(x))]; persist(); } });
   };
   const persist = async () => { try { await saveLayout(lay); } catch (e) { toast('error', errMsg(e)); } };

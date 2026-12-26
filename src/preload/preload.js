@@ -10,4 +10,12 @@ contextBridge.exposeInMainWorld('adshop', {
     try { payload = arg === undefined ? undefined : JSON.parse(JSON.stringify(arg)); } catch (_) { return Promise.resolve({ ok: false, error: { code: 'BAD_INPUT' } }); }
     return ipcRenderer.invoke('api', method, payload);
   },
+  win(action) {
+    if (action === 'min' || action === 'max' || action === 'close') ipcRenderer.send('win', action);
+  },
+  onWinState(cb) {
+    const h = (_e, max) => cb(!!max);
+    ipcRenderer.on('win-state', h);
+    return () => ipcRenderer.removeListener('win-state', h);
+  },
 });
