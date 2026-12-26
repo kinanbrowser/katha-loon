@@ -277,23 +277,20 @@ export function liveMoney(input) {
 }
 export const toggle = (name, checked, label, { disabled, hint } = {}) => html`<label class="tgl${disabled ? ' is-disabled' : ''}"><input type="checkbox" role="switch" name="${name}" ${checked ? raw('checked') : ''} ${disabled ? raw('disabled') : ''}><span class="tr" aria-hidden="true"><i></i></span><span class="tl">${label}${hint ? html`<small>${hint}</small>` : ''}</span></label>`;
 
-let tipEl = null, tipFor = null, tipTimer = null, sideHidAt = 0;
-function showTip(target, glide = false) {
+let tipEl = null, tipFor = null, tipTimer = null;
+function showTip(target) {
   const txt = target.getAttribute('data-tip'); if (!txt) return;
   if (target.closest('.sidebar .nav') && !target.closest('.app.collapsed .ngrp.solo')) return; // nav: labels when expanded, flyout per section when collapsed; solo items get a side tip
   if (!tipEl) { tipEl = el('<div class="tip" role="tooltip"></div>'); document.body.append(tipEl); }
-  tipEl.textContent = txt; tipFor = target;
-  tipEl.classList.toggle('glide', glide); if (!glide) tipEl.classList.remove('in');
+  tipEl.textContent = txt; tipEl.classList.remove('in'); tipFor = target;
   const side = !!target.closest('.sidebar'); // beside the rail, toward the content; elsewhere above (flips below at the top edge)
   tipEl.classList.toggle('side', side);
   placeOnce(target, tipEl, side ? { placement: 'inline-end', gap: 10, pad: 6 } : { placement: 'top', gap: 8, pad: 6 });
   requestAnimationFrame(() => tipEl && tipEl.classList.add('in'));
 }
-function hideTip() { clearTimeout(tipTimer); if (tipEl) { if (tipEl.classList.contains('side') && tipEl.classList.contains('in')) sideHidAt = Date.now(); tipEl.classList.remove('in'); } tipFor = null; }
-// Rail tooltip glides from item to item (one tooltip) instead of fading out and back in.
-const railTip = n => !!(n && n.closest('.app.collapsed .sidebar'));
+function hideTip() { clearTimeout(tipTimer); if (tipEl) tipEl.classList.remove('in'); tipFor = null; }
 const tipify = n => { if (n && n.hasAttribute('title') && !n.hasAttribute('data-tip') && n.title.trim()) { n.setAttribute('data-tip', n.title); if (!n.getAttribute('aria-label') && !n.textContent.trim()) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } };
-document.addEventListener('mouseover', e => { tipify(e.target.closest && e.target.closest('[title]:not(svg *):not(iframe)')); const t2 = e.target.closest('[data-tip]'); if (t2 === tipFor) return; if (t2 && railTip(t2) && tipEl && tipEl.classList.contains('side') && (tipEl.classList.contains('in') || Date.now() - sideHidAt < 400)) { clearTimeout(tipTimer); showTip(t2, true); return; } hideTip(); if (!t2) return; tipTimer = setTimeout(() => showTip(t2), 380); });
+document.addEventListener('mouseover', e => { tipify(e.target.closest && e.target.closest('[title]:not(svg *):not(iframe)')); const t2 = e.target.closest('[data-tip]'); if (t2 === tipFor) return; hideTip(); if (t2) tipTimer = setTimeout(() => showTip(t2), 380); });
 document.addEventListener('focusin', e => { tipify(e.target.closest && e.target.closest('[title]')); const t2 = e.target.closest('[data-tip]'); if (t2 && e.target.matches(':focus-visible')) showTip(t2); });
 document.addEventListener('focusout', hideTip); document.addEventListener('mousedown', hideTip, true); document.addEventListener('scroll', hideTip, true);
 
