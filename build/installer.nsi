@@ -54,8 +54,56 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "${APP}"
 
 LangString SC_DESC ${LANG_ARABIC} "إدارة مطبعة الدعاية والإعلان"
 LangString SC_DESC ${LANG_ENGLISH} "Advertising & printing shop manager"
-LangString RUNNING ${LANG_ARABIC} "البرنامج يعمل حالياً. أغلقه ثم اضغط موافق للمتابعة."
-LangString RUNNING ${LANG_ENGLISH} "KTHA LOON is running. Close it, then press OK to continue."
+LangString RUNNING ${LANG_ARABIC} "البرنامج مفتوح الآن. اضغط موافق وسيُغلق تلقائياً ثم يكمل التثبيت (بياناتك محفوظة)."
+LangString RUNNING ${LANG_ENGLISH} "KTHA LOON is open. Press OK to close it automatically and continue (your data is saved)."
+LangString STILLRUN ${LANG_ARABIC} "تعذر إغلاق البرنامج. أغلقه يدوياً ثم اضغط إعادة المحاولة."
+LangString STILLRUN ${LANG_ENGLISH} "KTHA LOON could not be closed. Close it yourself, then press Retry."
+
+; Is a process with this image name running? Leaves 0 in $R0 when it is (find.exe exits 0 on a match).
+!macro _IsRunning UN IMG
+  nsExec::Exec '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq ${IMG}" /NH | "$SYSDIR\find.exe" /I "${IMG}"'
+  Pop $R0
+!macroend
+; Close every running copy of the app (and the pre-2.1.2 AdShop.exe): ask once, close politely, wait, then force.
+; Data is safe: every saved change is already committed to disk atomically.
+!macro CloseApp UN
+Function ${UN}CloseApp
+  Push $R0
+  Push $R1
+  StrCpy $R1 0
+  !insertmacro _IsRunning "${UN}" "${APP_EXE}"
+  ${If} $R0 != 0
+    !insertmacro _IsRunning "${UN}" "AdShop.exe"
+  ${EndIf}
+  ${If} $R0 == 0
+    ${IfNot} ${Silent}
+      MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(RUNNING)" IDOK close_again
+      Abort
+    ${EndIf}
+    close_again:
+    nsExec::Exec 'taskkill /IM "${APP_EXE}" /T'
+    Pop $R0
+    nsExec::Exec 'taskkill /IM "AdShop.exe" /T'
+    Pop $R0
+    Sleep 2500
+    nsExec::Exec 'taskkill /F /IM "${APP_EXE}" /T'
+    Pop $R0
+    nsExec::Exec 'taskkill /F /IM "AdShop.exe" /T'
+    Pop $R0
+    Sleep 800
+    !insertmacro _IsRunning "${UN}" "${APP_EXE}"
+    ${If} $R0 == 0
+      IntOp $R1 $R1 + 1
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(STILLRUN)" IDRETRY close_again
+      Abort
+    ${EndIf}
+  ${EndIf}
+  Pop $R1
+  Pop $R0
+FunctionEnd
+!macroend
+!insertmacro CloseApp ""
+!insertmacro CloseApp "un."
 
 Function .onInit
   ${IfNot} ${RunningX64}
@@ -71,14 +119,8 @@ FunctionEnd
 Section "KTHA LOON" SecMain
   SectionIn RO
   SetShellVarContext current
-  ; refuse to overwrite a running instance (file in use)
-  retry:
-  ClearErrors
-  IfFileExists "$INSTDIR\${APP_EXE}" 0 +5
-    FileOpen $0 "$INSTDIR\${APP_EXE}" a
-    IfErrors 0 +2
-      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(RUNNING)" IDOK retry IDCANCEL abort_install
-    FileClose $0
+  ; close a running copy first (files in use cannot be replaced)
+  Call CloseApp
   ; The app was called "AdShop" before 2.1.2: remove that old copy (files, shortcuts, uninstall entry) so it does not stay
   ; installed next to KTHA LOON. Its data in %APPDATA%\AdShop is not touched and KTHA LOON keeps using it.
   ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AdShop" "InstallLocation"
@@ -109,13 +151,11 @@ Section "KTHA LOON" SecMain
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${UNINST_KEY}" "EstimatedSize" "$0"
-  Return
-  abort_install:
-  Abort
 SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
+  Call un.CloseApp
   Delete "$DESKTOP\${APP}.lnk"
   RMDir /r "$SMPROGRAMS\${APP}"
   RMDir /r "$INSTDIR"
