@@ -79,6 +79,16 @@ Section "KTHA LOON" SecMain
     IfErrors 0 +2
       MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(RUNNING)" IDOK retry IDCANCEL abort_install
     FileClose $0
+  ; The app was called "AdShop" before 2.1.2: remove that old copy (files, shortcuts, uninstall entry) so it does not stay
+  ; installed next to KTHA LOON. Its data in %APPDATA%\AdShop is not touched and KTHA LOON keeps using it.
+  ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AdShop" "InstallLocation"
+  ${If} $1 != ""
+  ${AndIf} $1 != "$INSTDIR"
+  ${AndIf} ${FileExists} "$1\Uninstall AdShop.exe"
+    ExecWait '"$1\Uninstall AdShop.exe" /S _?=$1'
+    Delete "$1\Uninstall AdShop.exe"
+    RMDir /r "$1"
+  ${EndIf}
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\resources"
   File /r "${SRC_DIR}\*.*"

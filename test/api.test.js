@@ -86,3 +86,18 @@ test('IPC API: reference lists obey related-module view permissions', async () =
   assert.ok((await api.call('products.list')).ok, 'work orders still need the product picker');
   assert.ok((await api.call('customers.list')).ok, 'staff can view customers');
 });
+
+test('IPC API: document forms can load the reference lists they need', async () => {
+  const core = await fresh();
+  const MODS = ['dashboard', 'customers', 'quotations', 'invoices', 'receipts', 'work_orders', 'suppliers', 'bills', 'payments', 'products', 'warehouses', 'stock', 'cashboxes', 'expenses', 'journals', 'accounts', 'employees', 'advances', 'payroll', 'reports', 'zatca', 'settings', 'users'];
+  const only = mod => Object.fromEntries(MODS.map(m => [m, { view: m === mod, create: m === mod, edit: false, post: false, cancel: false, print: false, export: false }]));
+  const cases = { receipts: ['boxes.list', 'employees.list'], payments: ['boxes.list', 'suppliers.list', 'categories.list'], bills: ['suppliers.list', 'categories.list'], cashboxes: ['boxes.list', 'suppliers.list', 'employees.list'] };
+  for (const mod of Object.keys(cases)) C.masters.saveUser(core, { username: `only.${mod}`, name: mod, role: 'staff', password: 'abcdef', perms: only(mod) });
+  core.user = null;
+  const api = build({ core, state: { locked: false }, version: 't', dataDir: '/tmp', dialogs: {}, backups: {}, print: {} });
+  for (const [mod, lists] of Object.entries(cases)) {
+    assert.ok((await api.call('app.login', { username: `only.${mod}`, password: 'abcdef' })).ok);
+    for (const m of lists) { const r = await api.call(m, {}); assert.ok(r.ok, `${mod} form needs ${m}: ${JSON.stringify(r.error)}`); }
+    await api.call('app.logout');
+  }
+});

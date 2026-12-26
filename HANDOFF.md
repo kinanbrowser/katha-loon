@@ -128,7 +128,7 @@ Permissions matrix: modules `dashboard, work_orders, quotations, receipts, payme
 ## 6. Tests & tools
 
 ```bash
-npm test                         # 56 unit tests (node --test test/*.test.js)
+npm test                         # 60 unit tests (node --test test/*.test.js)
 node scripts/seed.js [dir]       # realistic sample DB (default .tmp/seed/adshop.db)
 node scripts/integrity.js [db]   # integrity report (exit 1 on failure)
 TZ=Asia/Riyadh xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/e2e.js [outDir]
@@ -152,6 +152,7 @@ i18n key/placeholder parity, renderer words module sync.
 `KTHA LOON.exe` with **resedit** (pure JS, no wine/rcedit) → **makensis** (system PATH or electron-builder cache) compiles `build/installer.nsi`
 (per-user install to `%LOCALAPPDATA%\Programs\KTHA LOON`, AR/EN language selection, Start-menu + desktop shortcuts, uninstaller registered in HKCU).
 User data stays in `%APPDATA%\AdShop` (pinned in main.js) so existing databases and backups remain reachable.
+The installer silently removes an older "AdShop" install (its files, shortcuts and uninstall entry) before installing; user data is kept.
 Works on Linux x64/arm64 without wine. Binaries are **not code-signed**.
 
 ## 8. Known limits
