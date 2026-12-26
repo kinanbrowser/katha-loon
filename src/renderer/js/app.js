@@ -12,6 +12,7 @@ import { brandMark } from './lib/brand.js';
 import { wireInlet } from './lib/inlet.js';
 import { relayHtml, wireRelay } from './lib/relay.js';
 import { wireSateen } from './lib/sateen.js';
+import { wirePour } from './lib/pour.js';
 import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
@@ -95,6 +96,7 @@ function renderShell() {
   wireInlet($('.sidebar', app));
   wireRelay($('[data-relay]', app));
   wireSateen($('#content', app));
+  wirePour($('#content', app));
   refreshBadges();
   route();
 }

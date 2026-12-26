@@ -1835,5 +1835,10 @@
     "done": "Saved",
     "last": "Last copy {t}",
     "never": "No copies yet"
+  },
+  "pour": {
+    "one": "result",
+    "many": "results",
+    "clear": "Clear filters"
   }
 }
