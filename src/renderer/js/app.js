@@ -309,12 +309,13 @@ export async function updateSession(user, settings) { if (user) S.user = user; i
 // ---------- custom window title bar (close / maximize / minimize, at the far left) ----------
 function initWinbar() {
   const bar = document.createElement('div'); bar.className = 'winbar';
-  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const MAX = svg('<rect width="18" height="18" x="3" y="3" rx="2"/>');
-  const RESTORE = svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v8"/>');
-  bar.innerHTML = `<button type="button" class="wb" data-w="close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>` +
+  // Windows 11 caption glyphs: 10 px, 1 px strokes, drawn crisp
+  const svg = p => `<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${p}</svg>`;
+  const MAX = svg('<rect x=".5" y=".5" width="9" height="9" shape-rendering="crispEdges"/>');
+  const RESTORE = svg('<rect x=".5" y="2.5" width="7" height="7" shape-rendering="crispEdges"/><path d="M2.5 2.5V.5h7v7h-2" shape-rendering="crispEdges"/>');
+  bar.innerHTML = `<button type="button" class="wb" data-w="close" aria-label="Close">${svg('<path d="M.5.5l9 9M9.5.5l-9 9"/>')}</button>` +
     `<button type="button" class="wb" data-w="max" aria-label="Maximize">${MAX}</button>` +
-    `<button type="button" class="wb" data-w="min" aria-label="Minimize">${svg('<path d="M5 12h14"/>')}</button>`;
+    `<button type="button" class="wb" data-w="min" aria-label="Minimize">${svg('<path d="M0 5.5h10" shape-rendering="crispEdges"/>')}</button>`;
   document.body.append(bar);
   const maxBtn = bar.querySelector('[data-w="max"]');
   bar.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b && window.adshop && window.adshop.win) window.adshop.win(b.dataset.w); });
