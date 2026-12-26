@@ -299,15 +299,15 @@ function armAutoLock() {
 
 export async function updateSession(user, settings) { if (user) S.user = user; if (settings) { S.settings = settings; await loadLang(S.settings.lang); } applyTheme(S.settings.theme); renderShell(); }
 
-// ---------- custom window title bar (minimize / maximize / close, at the far right) ----------
+// ---------- custom window title bar (close / maximize / minimize, at the far left) ----------
 function initWinbar() {
   const bar = document.createElement('div'); bar.className = 'winbar';
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const MAX = svg('<rect width="18" height="18" x="3" y="3" rx="2"/>');
   const RESTORE = svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v8"/>');
-  bar.innerHTML = `<button type="button" class="wb" data-w="min" aria-label="Minimize">${svg('<path d="M5 12h14"/>')}</button>` +
+  bar.innerHTML = `<button type="button" class="wb" data-w="close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>` +
     `<button type="button" class="wb" data-w="max" aria-label="Maximize">${MAX}</button>` +
-    `<button type="button" class="wb" data-w="close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>`;
+    `<button type="button" class="wb" data-w="min" aria-label="Minimize">${svg('<path d="M5 12h14"/>')}</button>`;
   document.body.append(bar);
   const maxBtn = bar.querySelector('[data-w="max"]');
   bar.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b && window.adshop && window.adshop.win) window.adshop.win(b.dataset.w); });

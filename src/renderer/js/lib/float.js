@@ -15,6 +15,9 @@ const physical = p => p.replace(/^inline-(end|start)/, (_, s) => ((s === 'end') 
 export function float(reference, floating, { placement = 'bottom-start', gap = 6, pad = 8, matchWidth = false, fitHeight = false, live = true, fallbackPlacements } = {}) {
   floating.style.position = 'fixed';
   const run = () => {
+    // keep floating UI clear of the fixed window title bar at the top (tooltips there flip below instead of being cut)
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--winbar-h')) || 0;
+    pad = typeof pad === 'number' ? { top: pad + top, right: pad, bottom: pad, left: pad } : pad;
     const mw = [flip({ padding: pad, ...(fallbackPlacements ? { fallbackPlacements: fallbackPlacements.map(physical) } : {}) }), shift({ padding: pad, crossAxis: true })];
     if (matchWidth || fitHeight) mw.push(size({ padding: pad, apply({ rects, availableHeight, elements }) {
       if (matchWidth) elements.floating.style.minWidth = rects.reference.width + 'px';

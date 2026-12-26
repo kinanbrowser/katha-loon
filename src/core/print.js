@@ -68,10 +68,14 @@ html,body{background:#fff;color:#111}
 body{font-family:"P",sans-serif;font-size:${small ? 10 : 10.5}pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .z{color:#9AAEAC}
-.lh{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:10px;border-bottom:2px solid #11100D}
-.lh img{height:${small ? 38 : 50}px;width:auto;max-width:${small ? 190 : 250}px;object-fit:contain}
-.lh .sub{font-size:9pt;color:#475A58;min-width:0}
-.lh .ids{text-align:end;font-size:9pt;color:#475A58;line-height:1.7;white-space:nowrap;flex:none}
+.lh,.lh2{display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:2px solid var(--lh-accent,#11100D)}
+.lh.only,.lh2.only{padding-bottom:8px}
+.lhlogo{height:${small ? 60 : 84}px;width:auto;max-width:${small ? 280 : 380}px;object-fit:contain;display:block;flex:none}
+.lhinfo{min-width:0;max-width:62%;border-left:2px solid #E4E8E7;padding-left:14px}
+table.cob{border-collapse:collapse;font-size:${small ? 7.8 : 8.6}pt;line-height:1.45;color:#22302E}
+table.cob th{font-weight:500;color:#6B7C79;white-space:nowrap;text-align:start;vertical-align:top;padding:1.2px 0;padding-inline-end:12px}
+table.cob th small{display:block;font-size:6.6pt;color:#9AABA8;font-weight:400;line-height:1.1}
+table.cob td{font-weight:600;text-align:start;vertical-align:top;padding:1.2px 0}
 .extra{font-size:9pt;color:#475A58;margin-top:4px}
 .title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:${small ? 10 : 14}px 0 10px}
 .title h2{font-size:${small ? 13 : 15}pt;font-weight:700}
@@ -124,16 +128,33 @@ ${body}
 </body></html>`;
 }
 
-function letterhead(ctx) {
-  const { lang, settings: S } = ctx; const t = tr(lang); const c = S.company || {}; const P = S.print || {};
-  // The full logo lockup already carries the brand name: print the logo once (left side) and contact/ids only.
-  const addr = lang === 'en' ? c.address_en || c.address_ar : c.address_ar || c.address_en;
-  const logoData = P.show_logo !== false ? printLogo(c) : ''; const logo = logoData ? `<img src="${logoData}" alt="">` : '';
-  const ids = [c.cr ? `${esc(t('set.cr'))}: <span class="num">${esc(c.cr)}</span>` : '', c.vat_no ? `${esc(t('set.vat_no'))}: <span class="num">${esc(c.vat_no)}</span>` : ''].filter(Boolean).join('<br>');
-  const contact = `<div class="sub">${esc(addr || '')}${addr && c.phone ? ' · ' : ''}${c.phone ? `<span class="num">${esc(c.phone)}</span>` : ''}</div>`;
-  const idBox = ids ? `<div class="ids">${ids}</div>` : '';
-  return `<div class="lh">${lang === 'ar' ? contact + idBox + logo : logo + idBox + contact}</div>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
+const CO_LBL = { address: ['العنوان', 'Address'], vat_no: ['الرقم الضريبي', 'VAT No.'], cr: ['السجل التجاري', 'CR No.'], phone: ['الهاتف', 'Phone'], email: ['البريد', 'Email'] };
+/** Company address in national-address order (building, street, district / city postal), else the free-text address. */
+function companyAddress(c, lang) {
+  const en = lang === 'en';
+  const l1 = [c.building_no ? `${en ? 'Bldg' : 'مبنى'} ${c.building_no}` : '', c.street, c.district ? `${en ? '' : 'حي '}${c.district}` : ''].filter(Boolean).join('، ');
+  const l2 = [[c.city, c.postal_code].filter(Boolean).join(' '), c.additional_no ? `${en ? 'Add. No.' : 'الرقم الإضافي'} ${c.additional_no}` : ''].filter(Boolean).join('، ');
+  if (l1 || l2) return [l1, l2].filter(Boolean);
+  const free = en ? c.address_en || c.address_ar : c.address_ar || c.address_en;
+  return free ? [free] : [];
 }
+/** Professional company block for vouchers and reports: address, VAT, CR, phone, email (the logo carries the name). */
+function companyBlock(ctx, { bi = false } = {}) {
+  const c = (ctx.settings || {}).company || {}; const L = ctx.lang === 'en' ? 1 : 0;
+  const k = key => `${esc(CO_LBL[key][L])}${bi ? `<small>${esc(CO_LBL[key][1 - L])}</small>` : ''}`;
+  const addr = companyAddress(c, ctx.lang);
+  const row = (key, v) => (v ? `<tr><th>${k(key)}</th><td>${v}</td></tr>` : '');
+  const num = v => `<span class="num">${esc(v)}</span>`;
+  return `<table class="cob">${row('address', addr.map(esc).join('<br>'))}${row('vat_no', c.vat_no && num(c.vat_no))}${row('cr', c.cr && num(c.cr))}${row('phone', c.phone && num(c.phone))}${row('email', c.email && num(c.email))}</table>`;
+}
+/** Letterhead: logo on the left, company block on the right (physical sides in both languages). logoOnly: just the logo. */
+function letterheadHtml(ctx, { logoOnly = false, bi = false, cls = 'lh' } = {}) {
+  const S = ctx.settings || {}; const c = S.company || {}; const P = S.print || {};
+  const logoData = P.show_logo !== false ? printLogo(c) : ''; const logo = logoData ? `<img class="lhlogo" src="${logoData}" alt="">` : '<span></span>';
+  const info = logoOnly ? '' : `<div class="lhinfo" dir="${ctx.lang === 'en' ? 'ltr' : 'rtl'}">${companyBlock(ctx, { bi })}</div>`;
+  return `<div class="${cls}${logoOnly ? ' only' : ''}">${logo}${info}</div>${P.header_text ? `<div class="extra">${esc(P.header_text)}</div>` : ''}`;
+}
+function letterhead(ctx) { return letterheadHtml(ctx); }
 
 const dateCell = (iso, lang) => `<span class="num">${D.greg(iso)}</span>`;
 const dateBoth = (iso, lang) => `<span class="num">${D.greg(iso)}</span> <span style="color:#64767A;font-size:9pt">(${esc(D.hijri(iso, lang))})</span>`;
@@ -342,4 +363,4 @@ function render(kind, data, ctx) {
   throw new Error('BAD_TYPE');
 }
 
-module.exports = { render, esc, tr, shell, letterhead, printLogo, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };
+module.exports = { render, esc, tr, shell, letterhead, letterheadHtml, companyBlock, companyAddress, printLogo, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };
