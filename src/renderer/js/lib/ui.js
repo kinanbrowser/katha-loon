@@ -183,14 +183,46 @@ export function confirmDialog({ title, body, ok, tone = 'accent', icon = 'info',
   });
 }
 
-// ---------- toasts ----------
+// ---------- toasts (Toast Stack: a peeking pile, newest on top; hover fans it into a list; swipe sideways to dismiss) ----------
 let host;
+const GAP = 10, PEEK = 10, SHOW = 3;
+function layoutToasts() {
+  if (!host) return;
+  const items = [...host.querySelectorAll('.toast:not(.out)')].reverse(); // newest first
+  const open = host.matches(':hover') || host.contains(document.activeElement);
+  host.classList.toggle('fanned', open);
+  let y = 0;
+  items.forEach((n, i) => {
+    const h = n.offsetHeight;
+    if (open) { n.style.setProperty('--ty', -y + 'px'); n.style.setProperty('--sc', '1'); n.style.opacity = ''; y += h + GAP; }
+    else { n.style.setProperty('--ty', -(i * PEEK) + 'px'); n.style.setProperty('--sc', String(1 - i * 0.05)); n.style.opacity = i < SHOW ? '' : '0'; }
+    n.style.zIndex = String(100 - i); n.inert = !open && i > 0;
+  });
+  host.style.height = (open ? Math.max(0, y - GAP) : (items[0] ? items[0].offsetHeight + Math.min(items.length - 1, SHOW - 1) * PEEK : 0)) + 'px';
+}
+function swipe(n, kill) {
+  let x0 = null, dx = 0, id = null;
+  n.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('.x')) return; x0 = e.clientX; dx = 0; id = e.pointerId; n.setPointerCapture(id); n.classList.add('drag'); });
+  n.addEventListener('pointermove', e => { if (x0 === null || e.pointerId !== id) return; dx = e.clientX - x0; n.style.setProperty('--tx', dx + 'px'); n.style.setProperty('--fade', String(Math.max(0, 1 - Math.abs(dx) / 220))); });
+  const up = () => { if (x0 === null) return; x0 = null; n.classList.remove('drag'); if (Math.abs(dx) > 90) { n.style.setProperty('--tx', (dx > 0 ? 1 : -1) * 480 + 'px'); n.style.setProperty('--fade', '0'); kill(true); } else { n.style.setProperty('--tx', '0px'); n.style.setProperty('--fade', '1'); } };
+  n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up);
+}
 export function toast(type, msg, ms = 4200) {
-  if (!host) { host = el('<div class="toasts" aria-live="polite"></div>'); document.body.append(host); }
+  if (!host) {
+    host = el('<div class="toasts" aria-live="polite"></div>'); document.body.append(host);
+    host.addEventListener('mouseenter', layoutToasts); host.addEventListener('mouseleave', layoutToasts);
+    host.addEventListener('focusin', layoutToasts); host.addEventListener('focusout', () => setTimeout(layoutToasts));
+  }
   const icons = { success: 'check-circle', error: 'alert', warning: 'alert', info: 'info' };
   const n = el(html`<div class="toast ${type}" role="status"><span class="ti">${raw(ic(icons[type] || 'info', 'sm'))}</span><span class="tt">${msg}</span><button class="x" aria-label="${t('common.close')}">${raw(ic('x', 'sm'))}</button></div>`);
-  const kill = () => { n.classList.add('out'); setTimeout(() => n.remove(), 200); };
-  n.querySelector('.x').onclick = kill; host.append(n); setTimeout(kill, ms);
+  let left = ms, t0 = Date.now(), timer = null, dead = false;
+  const kill = swiped => { if (dead) return; dead = true; clearTimeout(timer); n.classList.add('out'); if (swiped) n.classList.add('swiped'); layoutToasts(); setTimeout(() => { n.remove(); layoutToasts(); }, 260); };
+  const arm = () => { clearTimeout(timer); t0 = Date.now(); timer = setTimeout(() => (host.matches(':hover') ? arm() : kill()), left); };
+  n.addEventListener('mouseenter', () => { clearTimeout(timer); left = Math.max(1200, left - (Date.now() - t0)); });
+  n.addEventListener('mouseleave', arm);
+  n.querySelector('.x').onclick = () => kill();
+  swipe(n, kill);
+  host.append(n); layoutToasts(); requestAnimationFrame(layoutToasts); arm();
 }
 
 // ---------- dropdown menu ----------

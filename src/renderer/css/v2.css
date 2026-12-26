@@ -566,3 +566,19 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .pour[hidden]{display:none}
 .pour.in-box{flex:none;height:24px;padding:0 var(--s25);margin-inline-start:auto;font-size:var(--fs-xs)}
 .ibox:has(> .pour:focus):not(:has(input:focus)){border-color:var(--border-strong);box-shadow:none}
+
+/* ---------- Toast Stack: peeking pile (newest on top, tinted by type); hover fans out; swipe sideways to dismiss ---------- */
+.toasts{display:block;width:min(440px,calc(100vw - 48px));height:0;transition:height var(--dur) var(--ease)}
+.toasts .toast{position:absolute;bottom:0;inset-inline:0;max-width:none;min-width:0;--ty:0px;--sc:1;--tx:0px;--fade:1;
+  transform:translate(var(--tx),var(--ty)) scale(var(--sc));transform-origin:50% 100%;opacity:var(--fade);touch-action:pan-y;user-select:none;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity var(--dur) var(--ease),background var(--dur) var(--ease)}
+.toasts .toast.drag{transition:none;cursor:grabbing}
+.toasts .toast.success{background:color-mix(in srgb,var(--success-soft) 45%,var(--surface))}
+.toasts .toast.error{background:color-mix(in srgb,var(--danger-soft) 45%,var(--surface))}
+.toasts .toast.warning{background:color-mix(in srgb,var(--warning-soft) 45%,var(--surface))}
+.toasts .toast.info{background:color-mix(in srgb,var(--info-soft) 45%,var(--surface))}
+.toasts:not(.fanned) .toast:not(:last-child) .tt,.toasts:not(.fanned) .toast:not(:last-child) .ti,.toasts:not(.fanned) .toast:not(:last-child) .x{opacity:0;transition:opacity var(--dur-fast) var(--ease)}
+.toasts .toast.out{animation:none;opacity:0;--sc:.92;pointer-events:none}
+.toasts .toast.out.swiped{--sc:1}
+.toasts .toast{animation:none}
+@starting-style{.toasts .toast{opacity:0;transform:translate(0,24px) scale(.96)}}
