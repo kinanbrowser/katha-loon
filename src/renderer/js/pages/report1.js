@@ -62,7 +62,7 @@ export async function render(host, ctx) {
     wo_status: select('status', ['open', 'new', 'design', 'printing', 'installation', 'delivered', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), p.status, { empty: t('common.all') + ' — ' + t('common.status') }),
     qt_status: select('status', ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), p.status, { empty: t('common.all') + ' — ' + t('common.status') }),
     period: periodBar(p.from, p.to),
-    to: html`<div class="row small muted"><span>${t('rep.as_of')}</span><div style="width:200px">${dateField('to', p.to, { clearable: false })}</div></div>`,
+    to: html`<div class="row small muted"><span>${t('rep.as_of')}</span><div style="width:236px;flex:none">${dateField('to', p.to, { clearable: false })}</div></div>`,
   };
   host.innerHTML = String(html`${pageHead({ crumbs: [{ label: t('rep.title'), href: '/reports' }], title: t('rep.' + name), actions: html`${btn(t('common.back'), { kind: 'ghost', act: 'back' })}${can('reports', 'print') ? html`${btn(t('common.pdf'), { icon: 'download', act: 'pdf' })}${btn(t('common.print'), { kind: 'primary', icon: 'printer', act: 'print' })}` : ''}` })}
   <div class="card"><div class="toolbar">${need.map(k => ctrl[k])}</div><div data-out>${skeletonRows(8, 6)}</div></div>`);

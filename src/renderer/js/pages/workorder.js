@@ -33,7 +33,7 @@ export async function render(host, ctx) {
     </div>
     <aside class="side" data-side>
       ${!isNew ? html`<div class="card box-card"><div class="sec-t">${raw(ic('chart', 'sm'))}${t('wo.pipeline')}</div>
-        <div class="pipeline">${PIPE.map((s, i) => html`<button type="button" data-status="${s}" class="${i < curIdx ? 'done' : i === curIdx ? 'cur' : ''}"${!editable || d.status === 'cancelled' ? raw(' disabled') : ''}>${i < curIdx ? raw(ic('check', 'sm')) : ''}${t('status.' + s)}</button>`)}</div></div>
+        <div class="pipeline">${PIPE.map((s, i) => html`<button type="button" data-status="${s}" class="${i < curIdx ? 'done' : i === curIdx ? 'cur' : ''}"${!editable || d.status === 'cancelled' ? raw(' disabled') : ''}><span class="pdot">${i <= curIdx ? raw(ic('check', 'sm')) : ''}</span><span>${t('status.' + s)}</span></button>`)}</div></div>
       <div class="card box-card"><div class="sec-t">${raw(ic('receipt-in', 'sm'))}${t('wo.payments')}</div>
         <div class="bal"><span class="muted">${t('common.grand_total')}</span><b class="mono">${fmtMoney(d.total)}</b></div>
         <div class="bal"><span class="muted">${t('common.paid')}</span><b class="mono pos">${fmtMoney(d.paid)}</b></div>

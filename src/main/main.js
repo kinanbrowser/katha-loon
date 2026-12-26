@@ -85,7 +85,8 @@ function createWindow() {
   win.on('maximize', () => win.webContents.send('win-state', true));
   win.on('unmaximize', () => win.webContents.send('win-state', false));
   win.webContents.on('did-finish-load', () => win.webContents.send('win-state', win.isMaximized()));
-  win.loadURL('app://adshop/index.html' + (dark ? '?t=dark' : ''));
+  const pal = ['katha-loon', 'whatsapp', 'claude', 'vercel'].includes(s.palette) ? s.palette : 'katha-loon';
+  win.loadURL(`app://adshop/index.html?t=${dark ? 'dark' : 'light'}&p=${pal}`);
 }
 
 app.whenReady().then(async () => {

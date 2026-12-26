@@ -37,6 +37,23 @@ function printLogo(c) {
 const M = v => `<span class="num">${fmtMoney(v || 0)}</span>`;
 const Mz = v => (v ? M(v) : '<span class="z">—</span>');
 
+
+/** Print identity from the chosen theme's own primary (global settings).
+ * Paper is always light, even in dark mode. A custom print-designer color
+ * (print.accent, a pre-existing print feature) still wins when set. */
+const PRINT_PALETTES = {
+  'katha-loon': { accent: '#11100D', accentFg: '#FFFFFF', ink: '#11100D', muted: '#64767A', muted2: '#475A58', faint: '#9AAEAC', border: '#D6D6D2', border2: '#E4E8E7', soft: '#EFEFED', row: '#F7FAF9' },
+  whatsapp: { accent: '#075E54', accentFg: '#FFFFFF', ink: '#111B21', muted: '#5B6B66', muted2: '#3D4F4A', faint: '#93A8A1', border: '#CFE3DC', border2: '#E2EFEA', soft: '#EAF4F1', row: '#F4FAF8' },
+  claude: { accent: '#C96442', accentFg: '#FFFFFF', ink: '#3D3929', muted: '#7A6F5F', muted2: '#5C5245', faint: '#B3A58F', border: '#E3D9C8', border2: '#EFE7D8', soft: '#F3EDE3', row: '#FAF6EF' },
+  vercel: { accent: '#000000', accentFg: '#FFFFFF', ink: '#0A0A0A', muted: '#666666', muted2: '#444444', faint: '#A3A3A3', border: '#E5E5E5', border2: '#EFEFEF', soft: '#F5F5F5', row: '#FAFAFA' },
+};
+function printTheme(settings) {
+  const S = settings || {};
+  const pal = PRINT_PALETTES[S.palette] || PRINT_PALETTES['katha-loon'];
+  const legacy = (S.print || {}).accent;
+  return /^#[0-9a-fA-F]{6}$/.test(legacy || '') ? { ...pal, accent: legacy, accentFg: '#FFFFFF' } : { ...pal };
+}
+
 function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
   const { lang, settings: S } = ctx; const t = tr(lang); const rtl = lang === 'ar';
   const P = S.print || {}; const m = P.margins || { top: 20, right: 14, bottom: 18, left: 14 };
@@ -48,12 +65,14 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
   const pageOf = t('common.page_of', { x: '\u0001', y: '\u0002' }).split(/\u0001|\u0002/);
   const pageContent = `${cssStr(pageOf[0])} counter(page) ${cssStr(pageOf[1])} counter(pages) ${cssStr(pageOf[2] || '')}`;
   const [startSide, endSide] = rtl ? ['right', 'left'] : ['left', 'right'];
-  const mb = `font-family:"P";font-size:9pt;color:#475A58;`;
-  const hdr = `${mb}vertical-align:bottom;padding-bottom:2.5mm;border-bottom:.6pt solid #D6D6D2;`;
+  const TH = printTheme(S);
+  const mb = `font-family:"P";font-size:9pt;color:${TH.muted2};`;
+  const hdr = `${mb}vertical-align:bottom;padding-bottom:2.5mm;border-bottom:.6pt solid ${TH.border};`;
   const footerText = P.footer_text ? ` · ${P.footer_text}` : '';
   return `<!doctype html><html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src file:; img-src data: file:">
 <style>
+:root{--p-accent:${TH.accent};--p-accent-fg:${TH.accentFg};--p-ink:${TH.ink};--p-muted:${TH.muted};--p-muted2:${TH.muted2};--p-faint:${TH.faint};--p-border:${TH.border};--p-border2:${TH.border2};--p-soft:${TH.soft};--p-row:${TH.row}}
 @font-face{font-family:"P";src:${font('Regular')};font-weight:400}
 @font-face{font-family:"P";src:${font('Medium')};font-weight:500}
 @font-face{font-family:"P";src:${font('SemiBold')};font-weight:600}
@@ -67,57 +86,57 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
 html,body{background:#fff;color:#111}
 body{font-family:"P",sans-serif;font-size:${small ? 10 : 10.5}pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";direction:ltr;unicode-bidi:isolate;white-space:nowrap}
-.z{color:#9AAEAC}
-.lh,.lh2{display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:2px solid var(--lh-accent,#11100D)}
+.z{color:var(--p-faint)}
+.lh,.lh2{display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:2px solid var(--p-accent)}
 .lh.only,.lh2.only{padding-bottom:8px}
 .lhlogo{height:${small ? 60 : 84}px;width:auto;max-width:${small ? 280 : 380}px;object-fit:contain;display:block;flex:none}
-.lhinfo{min-width:0;max-width:62%;border-left:2px solid #E4E8E7;padding-left:14px}
-table.cob{border-collapse:collapse;font-size:${small ? 7.8 : 8.6}pt;line-height:1.45;color:#22302E}
-table.cob th{font-weight:500;color:#6B7C79;white-space:nowrap;text-align:start;vertical-align:top;padding:1.2px 0;padding-inline-end:12px}
-table.cob th small{display:block;font-size:6.6pt;color:#9AABA8;font-weight:400;line-height:1.1}
+.lhinfo{min-width:0;max-width:62%;border-left:2px solid var(--p-border2);padding-left:14px}
+table.cob{border-collapse:collapse;font-size:${small ? 7.8 : 8.6}pt;line-height:1.45;color:var(--p-ink)}
+table.cob th{font-weight:500;color:var(--p-faint);white-space:nowrap;text-align:start;vertical-align:top;padding:1.2px 0;padding-inline-end:12px}
+table.cob th small{display:block;font-size:6.6pt;color:var(--p-faint);font-weight:400;line-height:1.1}
 table.cob td{font-weight:600;text-align:start;vertical-align:top;padding:1.2px 0}
-.extra{font-size:9pt;color:#475A58;margin-top:4px}
+.extra{font-size:9pt;color:var(--p-muted2);margin-top:4px}
 .title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:${small ? 10 : 14}px 0 10px}
 .title h2{font-size:${small ? 13 : 15}pt;font-weight:700}
-.title .meta{font-size:9pt;color:#475A58;text-align:end;line-height:1.7}
+.title .meta{font-size:9pt;color:var(--p-muted2);text-align:end;line-height:1.7}
 .title .meta b{color:#111}
-.info{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1px solid #D5DEDD;border-radius:6px;margin-bottom:12px;overflow:hidden;break-inside:avoid}
-.info div{padding:6px 10px;border-inline-start:1px solid #D5DEDD;border-top:1px solid #D5DEDD;min-width:0}
+.info{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1px solid var(--p-border);border-radius:6px;margin-bottom:12px;overflow:hidden;break-inside:avoid}
+.info div{padding:6px 10px;border-inline-start:1px solid var(--p-border);border-top:1px solid var(--p-border);min-width:0}
 .info div:nth-child(-n+4){border-top:0}
 .info div:nth-child(4n+1){border-inline-start:0}
-.info span{display:block;font-size:9pt;color:#64767A}.info b{font-size:10pt;font-weight:600;overflow-wrap:anywhere}
+.info span{display:block;font-size:9pt;color:var(--p-muted)}.info b{font-size:10pt;font-weight:600;overflow-wrap:anywhere}
 table.t{width:100%;border-collapse:collapse;font-size:${small ? 9 : 9.5}pt}
 .t thead{display:table-header-group}
-.t th{background:#EFEFED;color:#11100D;font-weight:700;padding:6px 7px;border:1px solid #D6D6D2;text-align:start;white-space:nowrap}
-.t td{padding:4.5px 7px;border:1px solid #E1E7E6;vertical-align:top}
+.t th{background:var(--p-soft);color:var(--p-ink);font-weight:700;padding:6px 7px;border:1px solid var(--p-border);text-align:start;white-space:nowrap}
+.t td{padding:4.5px 7px;border:1px solid var(--p-border2);vertical-align:top}
 .t tr{break-inside:avoid;page-break-inside:avoid}
-.t tbody tr:nth-child(even) td{background:#F7FAF9}
-.t .n{text-align:end;white-space:nowrap}.t .c{text-align:center;color:#64767A;white-space:nowrap}
+.t tbody tr:nth-child(even) td{background:var(--p-row)}
+.t .n{text-align:end;white-space:nowrap}.t .c{text-align:center;color:var(--p-muted);white-space:nowrap}
 .t .b{font-weight:600}.t .w{white-space:nowrap}
 .t tr.ob td{background:#FBF6E6!important;font-weight:600}
-.t tr.cx td{color:#8A9D9A;text-decoration:line-through}
-.t tr.grp td{background:#EDF3F2!important;font-weight:700}
-.sum{margin-top:12px;display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1.5px solid #11100D;border-radius:6px;overflow:hidden;break-inside:avoid}
-.sum div{padding:8px 10px;border-inline-start:1px solid #D6D6D2}
+.t tr.cx td{color:var(--p-faint);text-decoration:line-through}
+.t tr.grp td{background:var(--p-soft)!important;font-weight:700}
+.sum{margin-top:12px;display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1.5px solid var(--p-accent);border-radius:6px;overflow:hidden;break-inside:avoid}
+.sum div{padding:8px 10px;border-inline-start:1px solid var(--p-border)}
 .sum div:first-child{border-inline-start:0}
-.sum span{display:block;font-size:9pt;color:#475A58}.sum b{font-size:11.5pt}
-.sum .cl{background:#11100D;color:#fff}.sum .cl span{color:#E8E8E6}
-.totals{margin-top:10px;margin-inline-start:auto;width:${small ? '60%' : '45%'};border:1px solid #D5DEDD;border-radius:6px;overflow:hidden;break-inside:avoid}
-.totals div{display:flex;justify-content:space-between;padding:6px 10px;border-top:1px solid #E1E7E6}
-.totals div:first-child{border-top:0}.totals .g{background:#11100D;color:#fff;font-weight:700}
-.words{margin-top:10px;padding:8px 12px;border-radius:6px;background:#EFEFED;color:#11100D;font-weight:600;break-inside:avoid}
-.words small{display:block;font-weight:500;color:#475A58;font-size:9pt}
-.amount-box{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1.5px solid #11100D;border-radius:8px;padding:10px 14px;margin-bottom:10px;break-inside:avoid}
-.amount-box b{font-size:${small ? 16 : 18}pt;color:#11100D}
-.rows{border:1px solid #D5DEDD;border-radius:6px;overflow:hidden;break-inside:avoid}
-.rows div{display:grid;grid-template-columns:${small ? '30%' : '26%'} 1fr;border-top:1px solid #E1E7E6}
+.sum span{display:block;font-size:9pt;color:var(--p-muted2)}.sum b{font-size:11.5pt}
+.sum .cl{background:var(--p-accent);color:var(--p-accent-fg)}.sum .cl span{color:var(--p-accent-fg);opacity:.85}
+.totals{margin-top:10px;margin-inline-start:auto;width:${small ? '60%' : '45%'};border:1px solid var(--p-border);border-radius:6px;overflow:hidden;break-inside:avoid}
+.totals div{display:flex;justify-content:space-between;padding:6px 10px;border-top:1px solid var(--p-border2)}
+.totals div:first-child{border-top:0}.totals .g{background:var(--p-accent);color:var(--p-accent-fg);font-weight:700}
+.words{margin-top:10px;padding:8px 12px;border-radius:6px;background:var(--p-soft);color:var(--p-ink);font-weight:600;break-inside:avoid}
+.words small{display:block;font-weight:500;color:var(--p-muted2);font-size:9pt}
+.amount-box{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1.5px solid var(--p-accent);border-radius:8px;padding:10px 14px;margin-bottom:10px;break-inside:avoid}
+.amount-box b{font-size:${small ? 16 : 18}pt;color:var(--p-ink)}
+.rows{border:1px solid var(--p-border);border-radius:6px;overflow:hidden;break-inside:avoid}
+.rows div{display:grid;grid-template-columns:${small ? '30%' : '26%'} 1fr;border-top:1px solid var(--p-border2)}
 .rows div:first-child{border-top:0}
-.rows span{padding:6px 10px;background:#F7FAF9;color:#475A58;font-size:9pt}.rows b{padding:6px 10px;font-weight:600}
-.terms{margin-top:8px;font-size:9pt;color:#334;white-space:pre-line;break-inside:avoid;border-top:1px dashed #D6D6D2;padding-top:8px}
-.terms h4{font-size:9.5pt;margin-bottom:2px;color:#11100D}
-.note{font-size:9pt;color:#475A58;margin-top:6px}
-.sign{display:flex;justify-content:space-between;gap:24px;margin-top:${small ? 26 : 40}px;break-inside:avoid;font-size:9pt;color:#475A58}
-.sign div{flex:1;border-top:1px solid #9AAEAC;padding-top:5px;text-align:center}
+.rows span{padding:6px 10px;background:var(--p-row);color:var(--p-muted2);font-size:9pt}.rows b{padding:6px 10px;font-weight:600}
+.terms{margin-top:8px;font-size:9pt;color:#334;white-space:pre-line;break-inside:avoid;border-top:1px dashed var(--p-border);padding-top:8px}
+.terms h4{font-size:9.5pt;margin-bottom:2px;color:var(--p-ink)}
+.note{font-size:9pt;color:var(--p-muted2);margin-top:6px}
+.sign{display:flex;justify-content:space-between;gap:24px;margin-top:${small ? 26 : 40}px;break-inside:avoid;font-size:9pt;color:var(--p-muted2)}
+.sign div{flex:1;border-top:1px solid var(--p-faint);padding-top:5px;text-align:center}
 .stamp{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:64pt;font-weight:700;color:rgba(180,35,24,.12);border:6px solid rgba(180,35,24,.12);padding:0 24px;border-radius:16px;white-space:nowrap;z-index:-1}
 .stamp.d{color:rgba(100,118,122,.12);border-color:rgba(100,118,122,.12)}
 .ok{color:#15803D;font-weight:700}.bad{color:#B42318;font-weight:700}
@@ -157,7 +176,7 @@ function letterheadHtml(ctx, { logoOnly = false, bi = false, cls = 'lh' } = {}) 
 function letterhead(ctx) { return letterheadHtml(ctx); }
 
 const dateCell = (iso, lang) => `<span class="num">${D.greg(iso)}</span>`;
-const dateBoth = (iso, lang) => `<span class="num">${D.greg(iso)}</span> <span style="color:#64767A;font-size:9pt">(${esc(D.hijri(iso, lang))})</span>`;
+const dateBoth = (iso, lang) => `<span class="num">${D.greg(iso)}</span> <span style="color:var(--p-muted);font-size:9pt">(${esc(D.hijri(iso, lang))})</span>`;
 function info(items, cols = 4) { return `<div class="info" style="--cols:${cols}">${items.map(([k, v]) => `<div><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>`; }
 function sumBlock(items, cols) { return `<div class="sum" style="--cols:${cols || items.length}">${items.map(([k, v, cl]) => `<div class="${cl ? 'cl' : ''}"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>`; }
 function signs(ctx, override) {
@@ -217,7 +236,7 @@ ${signs(ctx, sig)}`;
 // ---------------------------------------------------------------- quotation / work order
 function itemsTable(ctx, items) {
   const t = tr(ctx.lang);
-  const rows = items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.description)}${it.width_cm && it.height_cm ? `<br><span style="color:#64767A;font-size:9pt" class="num">${it.width_cm}×${it.height_cm} ${ctx.lang === 'en' ? 'cm' : 'سم'}</span>` : ''}</td><td class="w">${esc(uLabel(ctx, t, it.unit))}</td><td class="n num">${fmtQty(it.qty)}${it.billable_qty !== it.qty ? `<br><span style="color:#64767A;font-size:9pt">= ${fmtQty(it.billable_qty)} ${esc(uLabel(ctx, t, it.unit))}</span>` : ''}</td><td class="n">${M(it.unit_price)}</td><td class="n">${M(it.line_net)}</td><td class="n">${Mz(it.line_vat)}</td><td class="n b">${M(it.line_total)}</td></tr>`).join('');
+  const rows = items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.description)}${it.width_cm && it.height_cm ? `<br><span style="color:var(--p-muted);font-size:9pt" class="num">${it.width_cm}×${it.height_cm} ${ctx.lang === 'en' ? 'cm' : 'سم'}</span>` : ''}</td><td class="w">${esc(uLabel(ctx, t, it.unit))}</td><td class="n num">${fmtQty(it.qty)}${it.billable_qty !== it.qty ? `<br><span style="color:var(--p-muted);font-size:9pt">= ${fmtQty(it.billable_qty)} ${esc(uLabel(ctx, t, it.unit))}</span>` : ''}</td><td class="n">${M(it.unit_price)}</td><td class="n">${M(it.line_net)}</td><td class="n">${Mz(it.line_vat)}</td><td class="n b">${M(it.line_total)}</td></tr>`).join('');
   return table([{ l: '#', c: 1, w: '26px' }, { l: t('common.description') }, { l: t('common.unit'), w: '52px' }, { l: t('common.qty'), n: 1, w: '62px' }, { l: t('common.price'), n: 1, w: '76px' }, { l: t('common.subtotal'), n: 1, w: '84px' }, { l: t('common.vat'), n: 1, w: '70px' }, { l: t('common.line_total'), n: 1, w: '88px' }], rows);
 }
 function totalsBox(ctx, d) {
@@ -253,7 +272,7 @@ function payrollSheet(ctx, p) {
   const t = tr(ctx.lang); const L = ctx.lang;
   let tb = 0, ta = 0, tad = 0, td = 0, tadv = 0, tn = 0;
   const rows = p.lines.map((l, i) => { tb += l.basic; ta += l.allowances; tad += l.additions; td += l.deductions; tadv += l.advance_deduction; tn += l.net;
-    return `<tr><td class="c">${i + 1}</td><td class="w num">${esc(l.code)}</td><td>${esc(l.name)}${l.job ? `<br><span style="color:#64767A;font-size:9pt">${esc(l.job)}</span>` : ''}</td><td class="n">${M(l.basic)}</td><td class="n">${Mz(l.allowances)}</td><td class="n">${Mz(l.additions)}</td><td class="n">${Mz(l.deductions)}</td><td class="n">${Mz(l.advance_deduction)}</td><td class="n b">${M(l.net)}</td><td style="width:70px"></td></tr>`; }).join('');
+    return `<tr><td class="c">${i + 1}</td><td class="w num">${esc(l.code)}</td><td>${esc(l.name)}${l.job ? `<br><span style="color:var(--p-muted);font-size:9pt">${esc(l.job)}</span>` : ''}</td><td class="n">${M(l.basic)}</td><td class="n">${Mz(l.allowances)}</td><td class="n">${Mz(l.additions)}</td><td class="n">${Mz(l.deductions)}</td><td class="n">${Mz(l.advance_deduction)}</td><td class="n b">${M(l.net)}</td><td style="width:70px"></td></tr>`; }).join('');
   const body = `${titleBlock(`${t('pr.sheet')} — ${D.monthName(p.period, L)}`, `${esc(t('common.number'))}: <b class="num">${esc(p.number || t('common.expected_no'))}</b><br>${esc(t('common.date'))}: ${dateBoth(p.date, L)}`)}
 ${table([{ l: '#', c: 1, w: '24px' }, { l: t('common.code'), w: '64px' }, { l: t('common.employee') }, { l: t('pr.basic'), n: 1 }, { l: t('pr.allowances'), n: 1 }, { l: t('pr.additions'), n: 1 }, { l: t('pr.deductions'), n: 1 }, { l: t('pr.advance'), n: 1 }, { l: t('pr.net'), n: 1 }, { l: t('common.signature'), w: '70px' }], rows)}
 ${sumBlock([[t('pr.basic'), M(tb)], [t('pr.allowances'), M(ta)], [t('pr.additions'), M(tad)], [t('pr.deductions'), M(td)], [t('pr.advance'), M(tadv)], [t('pr.net'), M(tn), true]], 6)}
@@ -318,7 +337,7 @@ ${sumBlock([[t('common.count'), `<span class="num">${r.rows.length}</span>`], [t
   },
   work_orders(ctx, r) {
     const t = tr(ctx.lang);
-    const rows = r.rows.map((x, i) => `<tr class="${x.status === 'cancelled' ? 'cx' : ''}"><td class="c num">${i + 1}</td><td class="num w">${esc(x.number)}</td><td class="num">${D.greg(x.date)}</td><td>${esc(x.customer_name)}<br><span style="color:#64767A;font-size:9pt">${esc(x.title)}</span></td><td class="w">${esc(t('status.' + x.status))}</td><td class="num">${x.due_date ? D.greg(x.due_date) : '—'}</td><td class="n">${M(x.total)}</td><td class="n">${Mz(x.paid)}</td><td class="n b">${M(x.remaining)}</td></tr>`).join('');
+    const rows = r.rows.map((x, i) => `<tr class="${x.status === 'cancelled' ? 'cx' : ''}"><td class="c num">${i + 1}</td><td class="num w">${esc(x.number)}</td><td class="num">${D.greg(x.date)}</td><td>${esc(x.customer_name)}<br><span style="color:var(--p-muted);font-size:9pt">${esc(x.title)}</span></td><td class="w">${esc(t('status.' + x.status))}</td><td class="num">${x.due_date ? D.greg(x.due_date) : '—'}</td><td class="n">${M(x.total)}</td><td class="n">${Mz(x.paid)}</td><td class="n b">${M(x.remaining)}</td></tr>`).join('');
     const body = `${titleBlock(t('rep.work_orders'), period(ctx, r.from, r.to) + (r.status ? `<br>${esc(t('common.status'))}: <b>${esc(t('status.' + r.status))}</b>` : ''))}
 ${table([{ l: '#', c: 1, w: '28px' }, { l: t('common.number'), w: '92px' }, { l: t('common.date'), w: '68px' }, { l: t('common.customer') }, { l: t('common.status'), w: '74px' }, { l: t('common.due_date'), w: '68px' }, { l: t('common.total'), n: 1, w: '80px' }, { l: t('common.paid'), n: 1, w: '80px' }, { l: t('common.remaining'), n: 1, w: '80px' }], rows)}
 ${sumBlock([[t('common.count'), `<span class="num">${r.rows.length}</span>`], [t('common.total'), M(r.totals.total)], [t('common.paid'), M(r.totals.paid)], [t('common.remaining'), M(r.totals.remaining), true]])}${signs(ctx)}`;
@@ -326,7 +345,7 @@ ${sumBlock([[t('common.count'), `<span class="num">${r.rows.length}</span>`], [t
   },
   quotations(ctx, r) {
     const t = tr(ctx.lang);
-    const rows = r.rows.map((x, i) => `<tr class="${x.status === 'cancelled' ? 'cx' : ''}"><td class="c num">${i + 1}</td><td class="num w">${esc(x.number)}</td><td class="num">${D.greg(x.date)}</td><td>${esc(x.customer_name)}<br><span style="color:#64767A;font-size:9pt">${esc(x.title || '')}</span></td><td class="w">${esc(t('status.' + x.status))}${x.wo_number ? `<br><span class="num" style="font-size:9pt">${esc(x.wo_number)}</span>` : ''}</td><td class="n">${M(x.subtotal)}</td><td class="n">${Mz(x.vat)}</td><td class="n b">${M(x.total)}</td></tr>`).join('');
+    const rows = r.rows.map((x, i) => `<tr class="${x.status === 'cancelled' ? 'cx' : ''}"><td class="c num">${i + 1}</td><td class="num w">${esc(x.number)}</td><td class="num">${D.greg(x.date)}</td><td>${esc(x.customer_name)}<br><span style="color:var(--p-muted);font-size:9pt">${esc(x.title || '')}</span></td><td class="w">${esc(t('status.' + x.status))}${x.wo_number ? `<br><span class="num" style="font-size:9pt">${esc(x.wo_number)}</span>` : ''}</td><td class="n">${M(x.subtotal)}</td><td class="n">${Mz(x.vat)}</td><td class="n b">${M(x.total)}</td></tr>`).join('');
     const body = `${titleBlock(t('rep.quotations'), period(ctx, r.from, r.to))}
 ${table([{ l: '#', c: 1, w: '28px' }, { l: t('common.number'), w: '92px' }, { l: t('common.date'), w: '68px' }, { l: t('common.customer') }, { l: t('common.status'), w: '90px' }, { l: t('common.subtotal'), n: 1, w: '86px' }, { l: t('common.vat'), n: 1, w: '74px' }, { l: t('common.total'), n: 1, w: '86px' }], rows)}
 ${sumBlock([[t('common.count'), `<span class="num">${r.rows.length}</span>`], [t('rep.conversion'), `<span class="num">${r.conversion}%</span>`], [t('common.vat'), M(r.totals.vat)], [t('common.total'), M(r.totals.total), true]])}${signs(ctx)}`;
@@ -363,4 +382,4 @@ function render(kind, data, ctx) {
   throw new Error('BAD_TYPE');
 }
 
-module.exports = { render, esc, tr, shell, letterhead, letterheadHtml, companyBlock, companyAddress, printLogo, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };
+module.exports = { render, printTheme, esc, tr, shell, letterhead, letterheadHtml, companyBlock, companyAddress, printLogo, M, Mz, info, sumBlock, signs, table, titleBlock, period, words, dateBoth, dateCell, voucher, cssStr };

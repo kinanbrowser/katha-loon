@@ -16,6 +16,7 @@ import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
 import { NAV, ALL_ITEMS, ROUTES, DOC_ROUTE } from './nav.js';
+import { PALETTES, isPalette } from './lib/palettes.js';
 import * as auth from './pages/auth.js';
 
 const root = document.getElementById('root');
@@ -26,9 +27,24 @@ let lockTimer = null;
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
 export function applyTheme(theme) {
   const dark = theme === 'dark' || (theme === 'system' && mq.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const next = dark ? 'dark' : 'light';
+  if (document.documentElement.dataset.theme === next) return;
+  withThemeReveal(() => { document.documentElement.dataset.theme = next; });
+}
+/** Starter view-transition wave on theme/palette switch; instant when unsupported or motion is off. */
+export function withThemeReveal(apply) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+  if (reduce || !document.startViewTransition || !document.documentElement.dataset.theme) return apply();
+  document.startViewTransition(apply);
 }
 mq.addEventListener('change', () => S.settings && applyTheme(S.settings.theme));
+/** Color palette (per user, prefs.palette): combines with light/dark above. */
+export function applyPalette(palette) {
+  const next = isPalette(palette) ? palette : 'katha-loon';
+  if (document.documentElement.dataset.palette === next) return;
+  withThemeReveal(() => { document.documentElement.dataset.palette = next; });
+}
+export const currentPalette = () => document.documentElement.dataset.palette || 'katha-loon';
 
 setHandlers({
   onWarn: w => toast('warning', t('warn.' + w.code, { ...w.params, balance: fmtMoney(w.params?.balance || 0) })),
@@ -40,6 +56,7 @@ export async function boot() {
   const info = await call('app.info');
   S.info = info; S.settings = info.settings; S.user = info.user;
   applyTheme(S.settings.theme || 'system');
+  applyPalette(S.settings.palette); // global look from the first screen (login/setup/lock)
   await loadLang(S.settings.lang || 'ar');
   document.title = 'KTHA LOON';
   if (info.needsSetup) return auth.wizard(root, { onDone: boot });
@@ -58,15 +75,15 @@ function renderShell() {
   const tag = (L === 'en' ? c.tagline_en || c.tagline_ar : c.tagline_ar || c.tagline_en) || '';
   const collapsed = prefs.get('sidebar.collapsed', false);
   const logo = c.logo ? html`<img src="${c.logo}" alt="">` : brandMark();
-  const shut = prefs.get('nav.closed', []);
+  const openGrp = prefs.get('nav.open', null);
   const cur = (location.hash.slice(1) || '').split('?')[0];
   const link = i => html`<a href="#${i.route}" data-nav="${i.id}" title="${t('nav.' + i.id)}">${raw(ic(i.icon))}<span class="lbl">${t('nav.' + i.id)}</span>${i.badge ? html`<span class="badge-n mono hidden" data-badge="${i.badge}"></span><i class="dot hidden" data-dot="${i.badge}"></i>` : ''}</a>`;
   const navHtml = NAV.map(g => {
     const items = g.items.filter(i => ALL_ITEMS.includes(i) && can(i.mod, 'view'));
     if (!items.length) return '';
     if (!g.group) return html`<div class="ngrp solo">${items.map(link)}</div>`;
-    const open = !shut.includes(g.group) || items.some(i => cur.startsWith(i.route));
-    return html`<div class="ngrp ${open ? 'open' : ''}" data-grp="${g.group}"><button type="button" class="grail" data-fly="${g.group}" aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.' + g.group)}">${raw(ic(g.icon))}<i class="dot hidden"></i></button><button type="button" class="grp" data-act="grp" aria-expanded="${open}"><span class="lbl">${t('nav.' + g.group)}</span>${raw(ic('chev-down', 'sm gchev'))}</button><div class="gitems">${items.map(link)}</div></div>`;
+    const open = items.some(i => cur.startsWith(i.route)) || (!NAV.some(x => x.group && x.items.some(i => cur.startsWith(i.route))) && openGrp === g.group);
+    return html`<div class="ngrp ${open ? 'open' : ''}" data-grp="${g.group}"><button type="button" class="grail" data-fly="${g.group}" aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.' + g.group)}">${raw(ic(g.icon))}<i class="dot hidden"></i></button><button type="button" class="grp" data-act="grp" aria-expanded="${open}">${raw(ic(g.icon))}<span class="lbl">${t('nav.' + g.group)}</span><i class="gdot hidden" data-gdot></i>${raw(ic('chev-down', 'sm gchev'))}</button><div class="gitems">${items.map(link)}</div></div>`;
   });
   const u = S.user;
   mount(root, html`<div class="app ${collapsed ? 'collapsed' : ''}" id="app">
@@ -82,7 +99,7 @@ function renderShell() {
       <span class="grow"></span>
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
       ${can('settings', 'edit') ? raw(relayHtml()) : ''}
-      <button class="btn btn-icon" data-act="lang" title="${t('top.lang')}">${raw(ic('globe', 'sm'))}</button>
+      <button class="btn btn-icon lang-btn" data-act="lang" title="${t('top.lang')}" aria-label="${t('top.lang')}">${L === 'ar' ? 'EN' : 'ع'}</button>
       <button class="btn btn-icon" data-act="theme" title="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}">${raw(ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'sm'))}</button>
     </header>
     <main class="content" id="content"></main>
@@ -107,7 +124,7 @@ function onShellClick(e) {
   else if (act === 'theme') { const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setPrefs({ theme: next }); }
   else if (act === 'lang') setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' });
   else if (act === 'user') userMenu(a);
-  else if (act === 'grp') { const g = a.closest('.ngrp'); const open = !g.classList.contains('open'); g.classList.toggle('open', open); a.setAttribute('aria-expanded', String(open)); const sh = new Set(prefs.get('nav.closed', [])); if (open) sh.delete(g.dataset.grp); else sh.add(g.dataset.grp); prefs.set('nav.closed', [...sh]); }
+  else if (act === 'grp') { const g = a.closest('.ngrp'); const open = !g.classList.contains('open'); $$('.nav .ngrp[data-grp]').forEach(x => { const on = open && x === g; x.classList.toggle('open', on); x.querySelector('[data-act=grp]')?.setAttribute('aria-expanded', String(on)); }); prefs.set('nav.open', open ? g.dataset.grp : null); syncRailDots(); }
   else if (act === 'boxes') go('/cashboxes');
 }
 async function setPrefs(p) {
@@ -134,21 +151,23 @@ function userMenu(anchor) {
 /** Per-user settings (stored on the user via app.userPrefs): theme, language, density, motion. */
 function userSettings() {
   let up = S.user.prefs || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } }
-  const p = { theme: S.settings.theme || 'system', lang: getLang(), density: up.density || 'comfortable', motion: up.motion || 'full' };
+  const p = { theme: S.settings.theme || 'system', lang: getLang(), density: up.density || 'comfortable', motion: up.motion || 'full', palette: isPalette(up.palette) ? up.palette : 'katha-loon' };
   const sg = (name, opts) => html`<div class="field"><label>${t('us.' + name)}</label><div class="seg lg" role="radiogroup">${opts.map(([v, l]) => html`<button type="button" data-n="${name}" data-v="${v}" class="${p[name] === v ? 'on' : ''}">${l}</button>`)}</div></div>`;
-  const body = el(html`<div class="stack">${sg('theme', [['light', t('us.light')], ['dark', t('us.dark')], ['system', t('us.system')]])}${sg('lang', [['ar', 'العربية'], ['en', 'English']])}${sg('density', [['comfortable', t('us.comfortable')], ['compact', t('us.compact')]])}${sg('motion', [['full', t('us.motion_full')], ['reduced', t('us.motion_reduced')]])}</div>`);
+  const palSel = html`<div class="field"><label>${t('us.palette')}</label><select class="input" data-pal>${PALETTES.map(x => html`<option value="${x.value}" ${x.value === p.palette ? 'selected' : ''}>${x.name || t('set.palette_brand')}</option>`)}</select></div>`;
+  const body = el(html`<div class="stack">${palSel}${sg('theme', [['light', t('us.light')], ['dark', t('us.dark')], ['system', t('us.system')]])}${sg('lang', [['ar', 'العربية'], ['en', 'English']])}${sg('density', [['comfortable', t('us.comfortable')], ['compact', t('us.compact')]])}${sg('motion', [['full', t('us.motion_full')], ['reduced', t('us.motion_reduced')]])}</div>`);
   body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; p[b.dataset.n] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   const foot = el(html`<div style="display:contents"><button class="btn btn-ghost" data-x>${t('common.cancel')}</button><button class="btn btn-primary" data-ok>${raw(ic('save', 'sm'))}<span>${t('common.save')}</span></button></div>`);
   const o = overlay({ title: t('top.user_settings'), icon: 'sliders', body, foot, size: 'sm' });
   foot.addEventListener('click', async e => {
     if (e.target.closest('[data-x]')) return o.close();
     if (!e.target.closest('[data-ok]')) return;
-    try { S.user.prefs = await call('app.userPrefs', { theme: p.theme, lang: p.lang, density: p.density, motion: p.motion }); applyUserPrefs(); o.close(); await setPrefs({ theme: p.theme, lang: p.lang }); } catch (err) { toast('error', errMsg(err)); }
+    try { p.palette = body.querySelector('[data-pal]').value;
+      S.user.prefs = await call('app.userPrefs', { theme: p.theme, lang: p.lang, density: p.density, motion: p.motion, palette: p.palette }); applyUserPrefs(); o.close(); await setPrefs({ theme: p.theme, lang: p.lang, palette: p.palette }); } catch (err) { toast('error', errMsg(err)); }
   });
 }
-function applyUserPrefs() { let up = (S.user && S.user.prefs) || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } } document.documentElement.dataset.density = up.density || 'comfortable'; document.documentElement.dataset.motion = up.motion || 'full'; }
+function applyUserPrefs() { let up = (S.user && S.user.prefs) || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } } document.documentElement.dataset.density = up.density || 'comfortable'; document.documentElement.dataset.motion = up.motion || 'full'; applyPalette(up.palette || (S.settings && S.settings.palette)); }
 /** collapsed rail: a section icon shows a dot when any of its items has a badge */
-function syncRailDots() { $$('.nav .ngrp[data-grp]').forEach(g => { const d = g.querySelector('.grail .dot'); if (d) d.classList.toggle('hidden', !g.querySelector('.gitems .badge-n:not(.hidden)')); }); }
+function syncRailDots() { $$('.nav .ngrp[data-grp]').forEach(g => { const has = !!g.querySelector('.gitems .badge-n:not(.hidden)'); const d = g.querySelector('.grail .dot'); if (d) d.classList.toggle('hidden', !has); const gd = g.querySelector('[data-gdot]'); if (gd) gd.classList.toggle('hidden', !has || g.classList.contains('open')); }); }
 export { syncRailDots };
 async function logout() { if (!(await leaveOk())) return; await call('app.logout'); S.user = null; location.hash = ''; boot(); }
 export async function refreshBadges() {
@@ -185,7 +204,10 @@ async function route() {
   if (item && !can(item.mod, 'view') && !(p === '/settings/users' && can('users', 'view'))) return go(first ? first.route : '/profile');
   lastHash = location.hash;
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navId));
-  $$('.nav .ngrp[data-grp]').forEach(g => g.querySelector('.grail')?.classList.toggle('on', !!g.querySelector('.gitems a.on'))); syncRailDots();
+  // single-open accordion: only the active page's group stays open
+  $$('.nav .ngrp[data-grp]').forEach(g => { const on = !!g.querySelector('.gitems a.on'); g.classList.toggle('open', on); g.querySelector('[data-act=grp]')?.setAttribute('aria-expanded', String(on)); g.querySelector('.grail')?.classList.toggle('on', on); });
+  if (item) { const g = NAV.find(x => x.group && x.items.includes(item)); if (g) prefs.set('nav.open', g.group); }
+  syncRailDots();
   if (current && current.page && current.page.cleanup) current.page.cleanup();
   document.querySelectorAll('.menu').forEach(m => m.remove());
   while (topOverlay()) topOverlay().close();

@@ -676,6 +676,9 @@
     "logo": "Logo",
     "logo_hint": "PNG, JPG, WebP or SVG of any size — resized automatically; a transparent background works best",
     "theme": "Theme",
+    "palette": "Color theme",
+    "palette_hint": "Recolors the interface, buttons and sidebar instantly; every theme works in light and dark. Saved to your account.",
+    "palette_brand": "Ktha Loon (default)",
     "light": "Light",
     "dark": "Dark",
     "system": "System",
@@ -963,6 +966,8 @@
     "preview": "Preview & print"
   },
   "us": {
+    "palette": "Color theme",
+    "accent": "Accent color",
     "theme": "Theme",
     "lang": "Language",
     "density": "Density",

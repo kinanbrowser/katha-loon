@@ -1,7 +1,7 @@
 'use strict';
 const DEFAULTS = {
   company: { name_ar: '', name_en: '', tagline_ar: '', tagline_en: '', cr: '', vat_no: '', address_ar: '', address_en: '', phone: '', email: '', logo: '' },
-  theme: 'system', lang: 'ar',
+  theme: 'system', lang: 'ar', palette: 'katha-loon',
   vat_rate: 1500,
   prefixes: { RV: 'RV', PV: 'PV', EX: 'EX', PI: 'PI', TR: 'TR', OB: 'OB', ADV: 'ADV', PR: 'PR', WO: 'WO', QT: 'QT', INV: 'INV', SIM: 'SIM', CRN: 'CRN', DBN: 'DBN', JV: 'JV', OS: 'OS', ADJ: 'ADJ', TRF: 'TRF' },
   number_pad: 4,

@@ -81,7 +81,7 @@ export function readForm(root) {
   }
   return o;
 }
-export function clearError(i) { const f = i.closest('.field'); if (f) { f.querySelectorAll('.err').forEach(x => x.remove()); f.querySelectorAll('.has-error').forEach(x => x.classList.remove('has-error')); } }
+export function clearError(i) { const f = i.closest('.field'); if (f) { f.querySelectorAll('.err').forEach(x => x.remove()); f.querySelectorAll('.has-error').forEach(x => { x.classList.remove('has-error'); x.removeAttribute('aria-invalid'); }); } }
 /** Show an API validation error next to its field (by params.field) or as a toast. Returns true if placed. */
 export function showError(root, e) {
   const msg = errMsg(e);
@@ -89,7 +89,7 @@ export function showError(root, e) {
   const target = f && root ? root.querySelector(`[name="${f}"]`) : null;
   if (target) {
     const fld = target.closest('.field');
-    (target.closest('.ibox') || target).classList.add('has-error');
+    (target.closest('.ibox') || target).classList.add('has-error'); target.setAttribute('aria-invalid', 'true');
     if (fld && !fld.querySelector('.err')) fld.insertAdjacentHTML('beforeend', `<span class="err">${esc(msg)}</span>`);
     (target.type === 'hidden' ? (target.closest('.ibox')?.querySelector('input:not([type=hidden])') || target) : target).focus({ preventScroll: false });
     toast('error', msg);
@@ -176,7 +176,7 @@ export function confirmDialog({ title, body, ok, tone = 'accent', icon = 'info',
     const o = overlay({ title, icon, tone: tone === 'accent' ? '' : tone, body: content, foot, size: 'sm', onClose: () => { if (!done) res(false); } });
     foot.querySelector('[data-act=no]').onclick = () => o.close();
     foot.querySelector('[data-act=yes]').onclick = () => {
-      if (reason) { const r = content.querySelector('[name=reason]'); if (!r.value.trim()) { r.classList.add('has-error'); r.focus(); return; } done = true; res({ reason: r.value.trim() }); }
+      if (reason) { const r = content.querySelector('[name=reason]'); if (!r.value.trim()) { r.classList.add('has-error'); r.setAttribute('aria-invalid', 'true'); r.focus(); return; } done = true; res({ reason: r.value.trim() }); }
       else { done = true; res(true); }
       o.close();
     };

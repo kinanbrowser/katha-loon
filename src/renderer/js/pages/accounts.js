@@ -14,7 +14,7 @@ export async function render(host, ctx) {
   let to = todayISO(); let q = ''; const open = new Set(prefs.get('coa.open', ['1', '2', '3', '4', '5'])); let rows = [];
   const nm = a => (getLang() === 'en' ? a.name_en || a.name_ar : a.name_ar);
   host.innerHTML = String(html`${pageHead({ title: t('nav.accounts'), actions: html`${btn(t('coa.expand_all'), { kind: 'ghost', act: 'exp', size: 'sm' })}${btn(t('coa.collapse_all'), { kind: 'ghost', act: 'col', size: 'sm' })}` })}
-  <div class="card"><div class="toolbar"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('coa.search')}"></div><span class="grow"></span><span class="faint xs">${t('rep.as_of')}</span><div style="width:200px">${dateField('to', to, { clearable: false })}</div></div><div data-tree>${skeletonRows(10, 4)}</div></div>`);
+  <div class="card"><div class="toolbar"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('coa.search')}"></div><span class="grow"></span><span class="faint xs">${t('rep.as_of')}</span><div style="width:236px;flex:none">${dateField('to', to, { clearable: false })}</div></div><div data-tree>${skeletonRows(10, 4)}</div></div>`);
   const visible = a => { if (q) return true; let p = a.parent_code; while (p) { if (!open.has(p)) return false; const pa = rows.find(r => r.code === p); p = pa && pa.parent_code; } return true; };
   const draw = () => {
     const ql = q.toLowerCase(); const list = rows.filter(a => (!q || a.code.startsWith(q) || nm(a).toLowerCase().includes(ql)) && visible(a));

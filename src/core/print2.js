@@ -63,54 +63,54 @@ function addressLines(a, ctx) {
 
 // ---------- page shell for v2 documents ----------
 function css(ctx, { small = false, thermal = false } = {}) {
-  const A = (ctx.settings.print || {}).accent || '#11100D';
+  const TH = P1.printTheme(ctx.settings); const A = TH.accent;
   return `
 .bi{display:inline-flex;flex-direction:column;line-height:1.2}.bi small{font-size:7.2pt;font-weight:500;opacity:.78;margin-top:1px}
-small.sec{font-size:7.5pt;font-weight:500;color:#64767A}
-.hj{display:block;color:#64767A;font-size:7.6pt;line-height:1.2}
+small.sec{font-size:7.5pt;font-weight:500;color:var(--p-muted)}
+.hj{display:block;color:var(--p-muted);font-size:7.6pt;line-height:1.2}
 .qr{display:block}
 .band{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:stretch;margin:${small ? 6 : 8}px 0 8px}
-.band .ttl{border-inline-start:4px solid ${A};padding:4px 12px;display:flex;flex-direction:column;justify-content:center;background:#F4FAF9;border-radius:0 6px 6px 0}
+.band .ttl{border-inline-start:4px solid ${A};padding:4px 12px;display:flex;flex-direction:column;justify-content:center;background:var(--p-soft);border-radius:0 6px 6px 0}
 [dir=ltr] .band .ttl{border-radius:0 6px 6px 0}[dir=rtl] .band .ttl{border-radius:6px 0 0 6px}
 .band h2{font-size:${small ? 14 : 17}pt;font-weight:700;color:${A};line-height:1.25}
-.band .h2en{font-size:${small ? 9.5 : 11}pt;font-weight:600;color:#475A58;letter-spacing:.2px}
-.band .qrbox{border:1px solid #D5DEDD;border-radius:6px;padding:4px;display:flex;align-items:center;justify-content:center;background:#fff}
-.meta{display:grid;grid-template-columns:repeat(var(--c,4),1fr);border:1px solid #D5DEDD;border-radius:6px;overflow:hidden;margin-bottom:8px;break-inside:avoid}
-.meta>div{padding:5px 9px;border-inline-start:1px solid #E1E7E6;min-width:0}.meta>div:first-child{border-inline-start:0}
-.meta .k{display:block;font-size:7.8pt;color:#64767A;margin-bottom:1px}.meta .k .bi small{font-size:6.8pt}.meta .v{font-size:9.6pt;font-weight:600;overflow-wrap:anywhere}
+.band .h2en{font-size:${small ? 9.5 : 11}pt;font-weight:600;color:var(--p-muted2);letter-spacing:.2px}
+.band .qrbox{border:1px solid var(--p-border);border-radius:6px;padding:4px;display:flex;align-items:center;justify-content:center;background:#fff}
+.meta{display:grid;grid-template-columns:repeat(var(--c,4),1fr);border:1px solid var(--p-border);border-radius:6px;overflow:hidden;margin-bottom:8px;break-inside:avoid}
+.meta>div{padding:5px 9px;border-inline-start:1px solid var(--p-border2);min-width:0}.meta>div:first-child{border-inline-start:0}
+.meta .k{display:block;font-size:7.8pt;color:var(--p-muted);margin-bottom:1px}.meta .k .bi small{font-size:6.8pt}.meta .v{font-size:9.6pt;font-weight:600;overflow-wrap:anywhere}
 .parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;break-inside:avoid}
-.party{border:1px solid #D5DEDD;border-radius:6px;overflow:hidden}
-.party h3{background:${A};color:#fff;font-size:9.5pt;font-weight:700;padding:4px 10px;display:flex;justify-content:space-between;gap:8px}
-.party h3 small{color:#DDF1EE;font-weight:500}
+.party{border:1px solid var(--p-border);border-radius:6px;overflow:hidden}
+.party h3{background:${A};color:var(--p-accent-fg);font-size:9.5pt;font-weight:700;padding:4px 10px;display:flex;justify-content:space-between;gap:8px}
+.party h3 small{color:var(--p-accent-fg);font-weight:500}
 .party table{width:100%;border-collapse:collapse;font-size:8.8pt;table-layout:fixed}
-.party td{padding:3px 10px;border-top:1px solid #EEF2F1;vertical-align:top}
-.party td.k{width:34%;color:#64767A;font-size:8pt}
+.party td{padding:3px 10px;border-top:1px solid var(--p-border2);vertical-align:top}
+.party td.k{width:34%;color:var(--p-muted);font-size:8pt}
 table.li{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${small ? 8.4 : 8.8}pt}
 .li thead{display:table-header-group}
-.li th{background:${A};color:#fff;font-weight:600;padding:5px 5px;border:1px solid ${A};text-align:center;vertical-align:middle;font-size:8.2pt}
-.li th .bi small{color:#DDF1EE;opacity:1}
-.li td{padding:4px 5px;border:1px solid #E1E7E6;vertical-align:top}
+.li th{background:${A};color:var(--p-accent-fg);font-weight:600;padding:5px 5px;border:1px solid ${A};text-align:center;vertical-align:middle;font-size:8.2pt}
+.li th .bi small{color:var(--p-accent-fg);opacity:1}
+.li td{padding:4px 5px;border:1px solid var(--p-border2);vertical-align:top}
 .li tr{break-inside:avoid;page-break-inside:avoid}
-.li tbody tr:nth-child(even) td{background:#F7FAF9}
-.li .n{text-align:end;white-space:nowrap}.li .c{text-align:center}.li .d small{display:block;color:#64767A;font-size:7.6pt}
+.li tbody tr:nth-child(even) td{background:var(--p-row)}
+.li .n{text-align:end;white-space:nowrap}.li .c{text-align:center}.li .d small{display:block;color:var(--p-muted);font-size:7.6pt}
 .foot{display:grid;grid-template-columns:1fr 46%;gap:12px;margin-top:10px;align-items:start;break-inside:avoid}
 .endblk{break-inside:avoid;page-break-inside:avoid}.foot .wds{margin-top:0}
-.foot .terms{margin-top:0;border:1px solid #D5DEDD;border-radius:6px;padding:6px 10px;font-size:8.4pt}.foot .terms h4{font-size:8.8pt;color:${A};margin-bottom:3px}
-.tot{border:1px solid #D5DEDD;border-radius:6px;overflow:hidden}
-.tot div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;border-top:1px solid #E9EEED;font-size:9pt}
-.tot div:first-child{border-top:0}.tot .g{background:${A};color:#fff;font-weight:700;font-size:10.5pt;padding:7px 10px}.tot .g small.sec{color:#DDF1EE}
+.foot .terms{margin-top:0;border:1px solid var(--p-border);border-radius:6px;padding:6px 10px;font-size:8.4pt}.foot .terms h4{font-size:8.8pt;color:${A};margin-bottom:3px}
+.tot{border:1px solid var(--p-border);border-radius:6px;overflow:hidden}
+.tot div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;border-top:1px solid var(--p-border2);font-size:9pt}
+.tot div:first-child{border-top:0}.tot .g{background:${A};color:var(--p-accent-fg);font-weight:700;font-size:10.5pt;padding:7px 10px}.tot .g small.sec{color:var(--p-accent-fg)}
 .tot .num{font-weight:600}
-.box{border:1px solid #D5DEDD;border-radius:6px;padding:6px 10px;font-size:8.6pt;break-inside:avoid}
+.box{border:1px solid var(--p-border);border-radius:6px;padding:6px 10px;font-size:8.6pt;break-inside:avoid}
 .box h4{font-size:8.8pt;color:${A};margin-bottom:3px}
-.vb{width:100%;border-collapse:collapse;font-size:8.2pt}.vb td,.vb th{padding:2px 4px;border-bottom:1px solid #EEF2F1;text-align:start}.vb .n{text-align:end}
-.wds{margin-top:8px;padding:7px 12px;border-radius:6px;background:#EFEFED;color:#2C2B28;font-weight:600;font-size:9pt;break-inside:avoid}
+.vb{width:100%;border-collapse:collapse;font-size:8.2pt}.vb td,.vb th{padding:2px 4px;border-bottom:1px solid var(--p-border2);text-align:start}.vb .n{text-align:end}
+.wds{margin-top:8px;padding:7px 12px;border-radius:6px;background:var(--p-soft);color:var(--p-ink);font-weight:600;font-size:9pt;break-inside:avoid}
 .wds .en{display:block;font-weight:500;color:#334;font-size:8.6pt;margin-top:2px}
 .sg{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:16px;margin-top:${small ? 30 : 44}px;break-inside:avoid}
-.sg div{border-top:1px solid #9AAEAC;padding-top:4px;text-align:center;font-size:8.4pt;color:#475A58;min-height:0;position:relative}
+.sg div{border-top:1px solid var(--p-faint);padding-top:4px;text-align:center;font-size:8.4pt;color:var(--p-muted2);min-height:0;position:relative}
 .sg img{max-height:54px;max-width:110px;position:absolute;inset-inline-start:50%;top:-58px;transform:translateX(-50%);opacity:.9}
 [dir=rtl] .sg img{transform:translateX(50%)}
-.small-meta{font-size:7.4pt;color:#8A9D9A;margin-top:8px;direction:ltr;text-align:start;word-break:break-all}
-.chk{display:inline-block;width:10px;height:10px;border:1px solid #475A58;border-radius:2px;vertical-align:-1px;margin-inline-end:6px}
+.small-meta{font-size:7.4pt;color:var(--p-faint);margin-top:8px;direction:ltr;text-align:start;word-break:break-all}
+.chk{display:inline-block;width:10px;height:10px;border:1px solid var(--p-muted2);border-radius:2px;vertical-align:-1px;margin-inline-end:6px}
 .chk.on{background:${A};border-color:${A}}
 ${thermal ? '' : ''}`;
 }
@@ -122,7 +122,7 @@ function docShell(ctx, { title, number, body, stamp, paper, landscape, thermal }
 function letterhead2(ctx) {
   // Tax invoice: the seller card already carries the company details, so the top is the logo alone.
   // Everything else (quotation, job sheet, journal, stock, reports): logo left, company block right.
-  const A = (ctx.settings.print || {}).accent || '#11100D';
+  const TH = P1.printTheme(ctx.settings); const A = TH.accent;
   return `<div style="--lh-accent:${A}">${P1.letterheadHtml(ctx, { logoOnly: ctx.kind === 'invoice', bi: !!ctx.bi, cls: 'lh2' })}</div>`;
 }
 
@@ -131,7 +131,7 @@ function partyCard(ctx, key, p, { showAddr = true } = {}) {
   const row = (k, v) => (v ? `<tr><td class="k">${lbl(ctx, k, { stack: false })}</td><td>${v}</td></tr>` : '');
   const addr = showAddr ? addressLines(p, ctx) : '';
   return `<div class="party"><h3><span>${one(ctx, key)}</span>${ctx.bi ? `<small>${esc(BI[key][ctx.lang === 'en' ? 0 : 1])}</small>` : ''}</h3><table>
-${row('name', `<b>${esc(p.name || '—')}</b>${ctx.bi && p.name_en && p.name_en !== p.name ? `<br><span dir="ltr" style="color:#475A58">${esc(p.name_en)}</span>` : ''}`)}
+${row('name', `<b>${esc(p.name || '—')}</b>${ctx.bi && p.name_en && p.name_en !== p.name ? `<br><span dir="ltr" style="color:var(--p-muted2)">${esc(p.name_en)}</span>` : ''}`)}
 ${row('vat_no', p.vat_no ? N(p.vat_no) : '')}${row('cr', p.cr || p.cr_no ? N(p.cr || p.cr_no) : '')}${!p.vat_no && p.id_no ? row('other_id', `${esc(p.id_type || '')} ${N(p.id_no)}`) : ''}
 ${row('address', addr ? esc(addr) : '')}${row('phone', p.phone ? N(p.phone) : '')}</table></div>`;
 }
@@ -175,7 +175,7 @@ function invoice(ctx, inv) {
   const terms = P.show_terms !== false && (inv.terms || '') ? `<div class="terms"><h4>${lbl(ctx, 'terms', { stack: false })}</h4>${esc(inv.terms)}</div>` : '';
   const notes = inv.notes ? `<div class="terms"><h4>${lbl(ctx, 'notes', { stack: false })}</h4>${esc(inv.notes)}</div>` : '';
   const wordsHtml = `<div class="wds">${lbl(ctx, 'words', { stack: false })}: ${esc(amountToArabic(inv.total))}${ctx.bi ? `<span class="en" dir="ltr">${esc(amountToEnglish(inv.total))}</span>` : ''}</div>`;
-  const left = [inv.kind !== 'invoice' ? `<div class="box"><h4>${lbl(ctx, 'reason', { stack: false })}</h4>${esc(inv.reason || '')}</div>` : '', wordsHtml, breakdown, bank, notes, terms, qr && qrPos === 'bottom' ? `<div class="box" style="display:flex;align-items:center;gap:10px">${qrSvg(qr, 27)}<div style="font-size:7.6pt;color:#64767A">${esc(ctx.lang === 'en' ? 'Scan to verify with ZATCA (Fatoora)' : 'امسح الرمز للتحقق عبر تطبيق فاتورة')}</div></div>` : ''].filter(Boolean).join('<div style="height:8px"></div>');
+  const left = [inv.kind !== 'invoice' ? `<div class="box"><h4>${lbl(ctx, 'reason', { stack: false })}</h4>${esc(inv.reason || '')}</div>` : '', wordsHtml, breakdown, bank, notes, terms, qr && qrPos === 'bottom' ? `<div class="box" style="display:flex;align-items:center;gap:10px">${qrSvg(qr, 27)}<div style="font-size:7.6pt;color:var(--p-muted)">${esc(ctx.lang === 'en' ? 'Scan to verify with ZATCA (Fatoora)' : 'امسح الرمز للتحقق عبر تطبيق فاتورة')}</div></div>` : ''].filter(Boolean).join('<div style="height:8px"></div>');
   const stampImg = P.show_stamp !== false && (ctx.settings.company || {}).stamp ? `<img src="${ctx.settings.company.stamp}" alt="">` : '';
   const sign = P.show_signatures !== false ? `<div class="sg" style="--n:3"><div>${lbl(ctx, 'seller_sign', { stack: false })}</div><div>${stampImg}${lbl(ctx, 'stamp', { stack: false })}</div><div>${lbl(ctx, 'receiver_sign', { stack: false })}</div></div>` : '';
   const body = `${band}${metaHtml}${parties}${table}<div class="endblk"><div class="foot"><div>${left}</div>${totals}</div>${sign}</div>`;
@@ -254,7 +254,7 @@ ${w.notes ? `<div class="terms"><h4>${esc(t('common.notes'))}</h4>${esc(w.notes)
 // ---------- journal voucher & stock documents ----------
 function journalVoucher(ctx, j) {
   const t = tr(ctx.lang); const L = ctx.lang;
-  const rows = j.lines.map((l, i) => `<tr><td class="c">${N(i + 1)}</td><td>${N(l.code)}</td><td>${esc(L === 'en' ? l.name_en : l.name_ar)}${l.cc_code ? `<small style="display:block;color:#64767A">${esc(l.cc_code)} ${esc(L === 'en' ? l.cc_en : l.cc_ar)}</small>` : ''}</td><td>${esc(l.memo || '')}</td><td class="n">${Mz(l.debit)}</td><td class="n">${Mz(l.credit)}</td></tr>`).join('')
+  const rows = j.lines.map((l, i) => `<tr><td class="c">${N(i + 1)}</td><td>${N(l.code)}</td><td>${esc(L === 'en' ? l.name_en : l.name_ar)}${l.cc_code ? `<small style="display:block;color:var(--p-muted)">${esc(l.cc_code)} ${esc(L === 'en' ? l.cc_en : l.cc_ar)}</small>` : ''}</td><td>${esc(l.memo || '')}</td><td class="n">${Mz(l.debit)}</td><td class="n">${Mz(l.credit)}</td></tr>`).join('')
     + `<tr class="tt"><td></td><td></td><td><b>${esc(t('common.total'))}</b></td><td></td><td class="n"><b>${M(j.total)}</b></td><td class="n"><b>${M(j.total)}</b></td></tr>`;
   const body = `${P1.titleBlock(t(j.is_opening ? 'jv.opening_title' : 'jv.title'), `${esc(t('common.number'))}: <b class="num">${esc(j.number || t('common.expected_no'))}</b><br>${esc(t('common.date'))}: ${P1.dateBoth(j.date, L)}`)}
 ${P1.info([[t('common.memo'), esc(j.memo)], [t('jv.ref'), esc(j.ref || '—')], [t('common.status'), esc(t('status.' + j.status))], [t('common.created_by'), esc(j.created_by_name || '')]], 4)}
@@ -306,7 +306,7 @@ function reportDoc(ctx, spec) {
     return `<div class="sec">${ttl}<table class="t">${head}<tbody>${open}${body || `<tr><td colspan="${s.columns.length}" class="c">${esc(t('common.no_data'))}</td></tr>`}${tot}</tbody></table></div>`;
   }).join('');
   const body = `${P1.titleBlock(title, meta)}${spec.subtitle ? `<div style="font-weight:600;margin:-4px 0 8px">${esc(spec.subtitle)}</div>` : ''}${sum}<div style="height:10px"></div>${secs}`;
-  return docShell(ctx, { title, number: '', body, landscape: wide }).replace('</style>', '.st{font-size:10.5pt;color:#2C2B28;margin:12px 0 5px;break-after:avoid}.sec{margin-bottom:6px}.t tr.tt td{background:#EFEFED!important;border-top:1.5px solid #0F766E}</style>');
+  return docShell(ctx, { title, number: '', body, landscape: wide }).replace('</style>', '.st{font-size:10.5pt;color:var(--p-ink);margin:12px 0 5px;break-after:avoid}.sec{margin-bottom:6px}.t tr.tt td{background:var(--p-soft)!important;border-top:1.5px solid #0F766E}</style>');
 }
 
 function render2(kind, data, ctx) {

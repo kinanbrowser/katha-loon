@@ -4,6 +4,8 @@ const { V } = require('./validate');
 const { fail } = require('./errors');
 const ledger = require('./ledger');
 const auth = require('./auth');
+// Selectable color palettes (renderer: js/lib/palettes.js + css/palettes.css)
+const PALETTES = ['katha-loon', 'whatsapp', 'claude', 'vercel'];
 
 const DEFAULT_CATEGORIES = [
   ['المشتريات والخامات', 'Purchases & Materials'], ['الإيجار', 'Rent'], ['الكهرباء والمياه والاتصالات', 'Utilities & Telecom'],
@@ -247,7 +249,8 @@ function unlockUser(core, id) { return core.db.tx(() => { core.db.run('UPDATE us
 function savePrefs(core, x) {
   V.obj(x); const me = core.user || fail('FORBIDDEN'); const cur = JSON.parse(core.db.val('SELECT prefs FROM users WHERE id=?', [me.id]) || '{}');
   const next = { ...cur };
-  for (const [k, v] of Object.entries(x)) { if (!['dashboard', 'theme', 'lang', 'board', 'tables', 'motion', 'density'].includes(k)) fail('UNKNOWN_SETTING'); next[k] = v; }
+  for (const [k, raw] of Object.entries(x)) { if (!['dashboard', 'theme', 'lang', 'board', 'tables', 'motion', 'density', 'palette'].includes(k)) fail('UNKNOWN_SETTING');
+    next[k] = k === 'palette' ? V.oneOf(raw, PALETTES, 'palette') : raw; }
   const s = JSON.stringify(next); if (s.length > 20000) fail('TOO_LONG');
   core.db.tx(() => core.db.run('UPDATE users SET prefs=? WHERE id=?', [s, me.id]));
   return next;

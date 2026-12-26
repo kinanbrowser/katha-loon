@@ -3,8 +3,8 @@
 const { V } = require('../../core/validate');
 const { fail } = require('../../core/errors');
 
-const PUBLIC_KEYS = ['company', 'theme', 'lang', 'vat_rate', 'prefixes', 'number_pad', 'allow_negative_box', 'allow_negative_stock', 'default_box_id', 'quotation_validity_days', 'quotation_terms_ar', 'quotation_terms_en', 'invoice_terms_ar', 'invoice_terms_en', 'default_due_days', 'cost_centers_enabled', 'auto_lock_minutes', 'print', 'setup_done', 'zatca', 'dashboard', 'security'];
-const WRITABLE_KEYS = ['company', 'theme', 'lang', 'vat_rate', 'prefixes', 'number_pad', 'allow_negative_box', 'allow_negative_stock', 'default_box_id', 'quotation_validity_days', 'quotation_terms_ar', 'quotation_terms_en', 'invoice_terms_ar', 'invoice_terms_en', 'default_due_days', 'cost_centers_enabled', 'auto_lock_minutes', 'print', 'dashboard', 'security'];
+const PUBLIC_KEYS = ['company', 'theme', 'lang', 'palette', 'vat_rate', 'prefixes', 'number_pad', 'allow_negative_box', 'allow_negative_stock', 'default_box_id', 'quotation_validity_days', 'quotation_terms_ar', 'quotation_terms_en', 'invoice_terms_ar', 'invoice_terms_en', 'default_due_days', 'cost_centers_enabled', 'auto_lock_minutes', 'print', 'setup_done', 'zatca', 'dashboard', 'security'];
+const WRITABLE_KEYS = ['company', 'theme', 'lang', 'palette', 'vat_rate', 'prefixes', 'number_pad', 'allow_negative_box', 'allow_negative_stock', 'default_box_id', 'quotation_validity_days', 'quotation_terms_ar', 'quotation_terms_en', 'invoice_terms_ar', 'invoice_terms_en', 'default_due_days', 'cost_centers_enabled', 'auto_lock_minutes', 'print', 'dashboard', 'security'];
 
 function publicSettings(core) {
   const s = core.settings();
@@ -25,6 +25,7 @@ function sanitizeSetting(core, k, v) {
       o.stamp = v.stamp ? S(v.stamp, 'stamp', { max: 500000 }) : ''; if (o.stamp && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.stamp)) fail('BAD_IMAGE'); return o; }
     case 'theme': return V.oneOf(v, ['light', 'dark', 'system'], 'theme');
     case 'lang': return V.oneOf(v, ['ar', 'en'], 'lang');
+    case 'palette': return V.oneOf(v, ['katha-loon', 'whatsapp', 'claude', 'vercel'], 'palette');
     case 'vat_rate': return V.int(v, 'vat_rate', { min: 0, max: 10000 });
     case 'prefixes': { V.obj(v); const o = {}; for (const key of Object.keys(core.settings().prefixes)) { o[key] = S(v[key] || core.settings().prefixes[key], 'prefix_' + key, { req: true, max: 8 }).toUpperCase(); if (!/^[A-Z0-9]{1,8}$/.test(o[key])) fail('INVALID_CHOICE', { field: 'prefix_' + key }); } return o; }
     case 'number_pad': return V.int(v, 'number_pad', { min: 3, max: 8 });

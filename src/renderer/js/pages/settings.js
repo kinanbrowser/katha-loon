@@ -6,7 +6,8 @@ import { S, can } from '../lib/state.js';
 import { btn, chip, field, input, textarea, select, seg, check, wireForm, readForm, showError, table, toast, busy, confirmDialog, emptyState } from '../lib/ui.js';
 import { dateTime, dateTimeShort, greg, fmtMoney } from '../lib/fmt.js';
 import { pageHead, formDrawer } from './common.js';
-import { updateSession } from '../app.js';
+import { updateSession, applyPalette, currentPalette } from '../app.js';
+import { PALETTES } from '../lib/palettes.js';
 import { downscaleImage } from '../lib/image.js';
 import { toggle } from '../lib/kit.js';
 import { DOC_ROUTE } from '../nav.js';
@@ -35,7 +36,7 @@ export async function render(host, ctx) {
   if (!secs.find(s => s[0] === sec)) return ctx.go('/settings/' + (secs[0] || ['company'])[0]);
   const s = await call('settings.get').catch(() => S.settings);
   host.innerHTML = String(html`${pageHead({ title: sec === 'users' ? t('nav.users') : t('set.title') })}
-  <div class="set-layout"><nav class="card set-nav">${GROUPS.map(([g, items]) => { const vis = items.filter(([, , m]) => can(m, 'view')); return vis.length ? html`<div class="set-grp">${vis.length > 1 ? html`<div class="set-gt">${t('set.' + g)}</div>` : ''}${vis.map(([k, i]) => (k.startsWith('/') ? html`<button type="button" data-go="${k}">${raw(ic(i, 'sm'))}<span>${t('nav.' + k.slice(1))}</span>${raw(ic('chev-right', 'sm'))}</button>` : html`<button type="button" data-sec="${k}" class="${k === sec ? 'on' : ''}" aria-current="${k === sec ? 'page' : 'false'}">${raw(ic(i, 'sm'))}<span>${t('set.' + k)}</span></button>`))}</div>` : ''; })}</nav><div data-sec-body></div></div>`);
+  <div class="set-layout"><nav class="card set-nav">${GROUPS.map(([g, items]) => { const vis = items.filter(([, , m]) => can(m, 'view')); return vis.length ? html`<div class="set-grp">${html`<div class="set-gt">${t('set.' + g)}</div>`}${vis.map(([k, i]) => (k.startsWith('/') ? html`<button type="button" data-go="${k}">${raw(ic(i, 'sm'))}<span>${t('nav.' + k.slice(1))}</span>${raw(ic('chev-right', 'sm'))}</button>` : html`<button type="button" data-sec="${k}" class="${k === sec ? 'on' : ''}" aria-current="${k === sec ? 'page' : 'false'}">${raw(ic(i, 'sm'))}<span>${t('set.' + k)}</span></button>`))}</div>` : ''; })}</nav><div data-sec-body></div></div>`);
   host.querySelector('.set-nav').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) return ctx.go(g.dataset.go); const b = e.target.closest('[data-sec]'); if (b) ctx.go('/settings/' + b.dataset.sec); });
   const body = $('[data-sec-body]', host);
   const editable = can(sec === 'users' ? 'users' : 'settings', 'create');
@@ -69,8 +70,28 @@ export async function render(host, ctx) {
       try { await saveLayout(l); toast('success', t('common.saved')); } catch (err) { toast('error', errMsg(err)); } };
   }
   if (sec === 'appearance') {
-    body.innerHTML = String(card(t('set.appearance'), html`<div class="stack" style="max-width:520px">${field(t('set.theme'), seg('theme', [{ value: 'light', label: t('set.light'), icon: 'sun' }, { value: 'dark', label: t('set.dark'), icon: 'moon' }, { value: 'system', label: t('set.system') }], s.theme, { lg: true }))}${field(t('set.language'), seg('lang', [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }], s.lang, { lg: true }))}${field(t('set.auto_lock'), input('auto_lock_minutes', s.auto_lock_minutes, { type: 'number', attrs: 'min="0" max="240" data-type="int" dir="ltr"' }))}</div>`));
+    // Color palette picker: each card is drawn with that palette's own colors
+    // (mini sidebar + chart bars, like the starter's Theme picker). Picking a
+    // card applies + saves immediately to the current user's prefs; the
+    // light/dark/system control below keeps working with every palette.
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const cur = currentPalette();
+    const bars = [42, 68, 54, 88, 62];
+    const palCard = x => { const pv = x.preview[dark ? 'dark' : 'light'];
+      const style = `--pv-bg:${pv.bg};--pv-card:${pv.card};--pv-sidebar:${pv.sidebar};--pv-primary:${pv.primary};--pv-fg:${pv.fg};--pv-muted:${pv.muted};--pv-border:${pv.border}`;
+      return html`<button type="button" class="pal-card ${x.value === cur ? 'on' : ''}" data-pal="${x.value}" role="radio" aria-checked="${x.value === cur}" style="${style}">
+        <span class="pal-prev"><span class="pv-side"><i class="pv-dot"></i><i class="pv-line"></i><i class="pv-line"></i><i class="pv-line"></i></span>
+        <span class="pv-main"><span class="pv-aa">Aa</span><span class="pv-bars">${bars.map((h, i) => html`<i style="height:${h}%;background:${pv.chart[i % pv.chart.length]}"></i>`)}</span><i class="pv-pill"></i></span></span>
+        <span class="pal-meta"><b>${x.name || t('set.palette_brand')}</b><i class="pal-radio"></i></span></button>`; };
+    body.innerHTML = String(card(t('set.appearance'), html`<div class="stack" style="max-width:520px">${field(t('set.theme'), seg('theme', [{ value: 'light', label: t('set.light'), icon: 'sun' }, { value: 'dark', label: t('set.dark'), icon: 'moon' }, { value: 'system', label: t('set.system') }], s.theme, { lg: true }))}${field(t('set.language'), seg('lang', [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }], s.lang, { lg: true }))}${field(t('set.auto_lock'), input('auto_lock_minutes', s.auto_lock_minutes, { type: 'number', attrs: 'min="0" max="240" data-type="int" dir="ltr"' }))}</div>
+      <div class="field" style="margin-top:var(--s6)"><label>${t('set.palette')}</label><span class="hint">${t('set.palette_hint')}</span>
+      <div class="pal-grid" role="radiogroup" aria-label="${t('set.palette')}" style="margin-top:var(--s3)">${PALETTES.map(palCard)}</div></div>`));
     const form = $('[data-form]', body); wireForm(form);
+    form.addEventListener('click', async e => { const b = e.target.closest('[data-pal]'); if (!b) return;
+      const prev = currentPalette(); applyPalette(b.dataset.pal);
+      $$('.pal-card', form).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+      try { S.user.prefs = await call('app.userPrefs', { palette: b.dataset.pal }); S.settings = await call('app.prefs', { palette: b.dataset.pal }); toast('success', t('common.saved')); }
+      catch (err) { applyPalette(prev); toast('error', errMsg(err)); } });
     form.onsubmit = e => { e.preventDefault(); const v = readForm(form); saveSettings({ theme: v.theme, lang: v.lang, auto_lock_minutes: v.auto_lock_minutes ?? 0 }, form); };
   }
   if (sec === 'numbering') {

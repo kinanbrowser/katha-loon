@@ -8,13 +8,13 @@ export const NAV = [
     { id: 'notes', icon: 'credit-note', route: '/notes', mod: 'invoices', newRoute: '/notes/new' },
     { id: 'customers', icon: 'customer', route: '/customers', mod: 'customers', newRoute: '/customers?new=1' },
     { id: 'receipts', icon: 'receipt-in', route: '/receipts', mod: 'receipts', newRoute: '/receipts/new' }] },
-  { group: 'g_ops', icon: 'orders', items: [
+  { group: 'g_ops', icon: 'board', items: [
     { id: 'work_orders', icon: 'orders', route: '/work-orders', mod: 'work_orders', badge: 'work_orders', newRoute: '/work-orders/new' }] },
   { group: 'g_purchases', icon: 'cart', items: [
     { id: 'suppliers', icon: 'truck', route: '/suppliers', mod: 'suppliers', newRoute: '/suppliers?new=1' },
     { id: 'bills', icon: 'bill', route: '/bills', mod: 'bills', newRoute: '/bills/new' },
     { id: 'payments', icon: 'receipt-out', route: '/payments', mod: 'payments', newRoute: '/payments/new' }] },
-  { group: 'g_inventory', icon: 'warehouse', items: [
+  { group: 'g_inventory', icon: 'database', items: [
     { id: 'products', icon: 'product', route: '/products', mod: 'products', newRoute: '/products?new=1' },
     { id: 'warehouses', icon: 'warehouse', route: '/warehouses', mod: 'warehouses' },
     { id: 'stock', icon: 'stock-move', route: '/stock', mod: 'stock' }] },
@@ -24,7 +24,7 @@ export const NAV = [
     { id: 'journals', icon: 'journal', route: '/journals', mod: 'journals', newRoute: '/journals/new' },
     { id: 'accounts', icon: 'tree', route: '/accounts', mod: 'accounts' },
     { id: 'fiscal', icon: 'calendar-lock', route: '/fiscal', mod: 'accounts' }] },
-  { group: 'g_hr', icon: 'users', items: [
+  { group: 'g_hr', icon: 'shield-user', items: [
     { id: 'employees', icon: 'users', route: '/employees', mod: 'employees', newRoute: '/employees?new=1' },
     { id: 'advances', icon: 'advance', route: '/advances', mod: 'advances', badge: 'advances', newRoute: '/advances/new' },
     { id: 'payroll', icon: 'salary', route: '/payroll', mod: 'payroll', newRoute: '/payroll?new=1' }] },

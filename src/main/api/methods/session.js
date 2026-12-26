@@ -11,8 +11,8 @@ module.exports = function session(c) {
     'app.logout': { pub: true, fn: () => { if (me()) core().db.tx(() => core().audit('logout', 'user', me().id)); core().user = null; env.state.locked = false; return true; } },
     'app.lock': { perm: any, fn: () => { env.state.locked = true; core().db.tx(() => core().audit('lock', 'user', me().id)); return true; } },
     'app.unlock': { pub: true, fn: x => { V.obj(x); C.masters.verifyUnlock(core(), x.password); env.state.locked = false; return true; } },
-    'app.prefs': { perm: any, fn: x => { V.obj(x); core().db.tx(() => { if (x.theme) core().setSetting('theme', V.oneOf(x.theme, ['light', 'dark', 'system'], 'theme')); if (x.lang) core().setSetting('lang', V.oneOf(x.lang, ['ar', 'en'], 'lang')); });
-      const p = {}; if (x.theme) p.theme = x.theme; if (x.lang) p.lang = x.lang; if (Object.keys(p).length) C.masters.savePrefs(core(), p); return publicSettings(core()); } },
+    'app.prefs': { perm: any, fn: x => { V.obj(x); core().db.tx(() => { if (x.theme) core().setSetting('theme', V.oneOf(x.theme, ['light', 'dark', 'system'], 'theme')); if (x.lang) core().setSetting('lang', V.oneOf(x.lang, ['ar', 'en'], 'lang')); if (x.palette) core().setSetting('palette', V.oneOf(x.palette, ['katha-loon', 'whatsapp', 'claude', 'vercel'], 'palette')); });
+      const p = {}; if (x.theme) p.theme = x.theme; if (x.lang) p.lang = x.lang; if (x.palette) p.palette = x.palette; if (Object.keys(p).length) C.masters.savePrefs(core(), p); return publicSettings(core()); } },
     'app.userPrefs': { perm: any, fn: x => C.masters.savePrefs(core(), x) },
     'app.profile': { perm: any, fn: x => C.masters.updateProfile(core(), x) },
     'app.pickAvatar': { perm: any, fn: () => env.dialogs.pickImage(256) },

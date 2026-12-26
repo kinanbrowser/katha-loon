@@ -45,7 +45,7 @@ export async function render(host, ctx) {
 
   const card = w => { const p = progress(w); const late = isLate(w, today);
     return html`<div class="wc2 ${late ? 'late' : ''}" data-id="${w.id}" tabindex="0" aria-label="${w.number} ${w.title || ''}">
-      <div class="r1">${can('work_orders', 'edit') ? html`<button type="button" class="grip" aria-label="${t('wo.drag')}" title="${t('wo.drag')}">${raw(ic('grip', 'sm'))}</button>` : ''}<i class="prio prio-${w.priority || 'normal'}" title="${t('priority.' + (w.priority || 'normal'))}"></i><span class="mono">${w.number}</span><span class="grow"></span>${w.employee_name ? html`<span class="avatar" style="width:22px;height:22px;font-size:var(--fs-2xs)" title="${w.employee_name}">${initials(w.employee_name)}</span>` : ''}</div>
+      <div class="r1"><i class="prio prio-${w.priority || 'normal'}" title="${t('priority.' + (w.priority || 'normal'))}"></i><span class="mono">${w.number}</span><span class="grow"></span>${w.employee_name ? html`<span class="avatar" style="width:22px;height:22px;font-size:var(--fs-2xs)" title="${w.employee_name}">${initials(w.employee_name)}</span>` : ''}</div>
       <div class="ttl">${w.title || w.customer_name}</div><div class="cust ellipsis">${w.customer_name}</div>
       <div class="row" style="gap:var(--s2)"><div class="pbar ${p === 100 ? 'ok' : ''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" title="${t('wo.progress')} ${p}%"><i style="width:${raw(String(p))}%"></i></div>
         ${w.tasks_total ? html`<button type="button" class="chip neutral" data-tasks="${w.id}" title="${t('wo.checklist')}">${raw(ic('check-circle', 'sm'))}<span class="mono">${w.tasks_done}/${w.tasks_total}</span></button>` : html`<span class="mono xs faint">${p}%</span>`}</div>
@@ -108,7 +108,6 @@ export async function render(host, ctx) {
     const v = e.target.closest('[data-view] button'); if (v) { view = v.dataset.v; prefs.set('wo.view', view); $$('[data-view] button', host).forEach(b => b.classList.toggle('on', b === v)); $('[data-stf]', host).innerHTML = view === 'list' ? String(select('status', [...LANES, 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status, { empty: t('common.all') + ' — ' + t('common.status') })) : ''; if (view === 'board') f.status = ''; return load(); }
     const tk = e.target.closest('[data-tasks]'); if (tk) { e.stopPropagation(); return checklist(+tk.dataset.tasks); }
     const sb = e.target.closest('[data-sort]'); if (sb) { const k = sb.dataset.sort; if (sort === k) dir = dir === 'asc' ? 'desc' : 'asc'; else { sort = k; dir = 'asc'; } prefs.set('wo.sort', sort); prefs.set('wo.dir', dir); comboValue(host, 'sort', sort, t('wo.sort_' + sort)); return drawList(); }
-    if (e.target.closest('.grip')) return;
     const a = e.target.closest('[data-act]');
     if (a && a.dataset.act === 'dir') { dir = dir === 'asc' ? 'desc' : 'asc'; prefs.set('wo.dir', dir); a.innerHTML = ic(dir === 'asc' ? 'arrow-up' : 'arrow-down', 'sm'); return view === 'board' ? drawBoard() : drawList(); }
     if (a && a.dataset.act === 'new') return ctx.go('/work-orders/new');

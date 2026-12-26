@@ -98,11 +98,10 @@ export async function render(host, ctx) {
   let lay = layoutOf(); let edit = false; let sorter = null;
   const W = Object.fromEntries(WIDGETS.map(w => [w[0], w]));
   const tools = id => html`<div class="wtools">${seg('sz_' + id, ['S', 'M', 'L'].map(x => ({ value: x, label: t('dash.size_' + x) })), lay.size[id])}<button type="button" class="btn btn-icon btn-ghost btn-sm" data-hide="${id}" data-tip="${t('dash.hide')}" aria-label="${t('dash.hide')}">${raw(ic('eye-off', 'sm'))}</button></div>`;
-  const grip = html`<span class="dh wgrip" tabindex="0" role="button" aria-label="${t('dash.drag')}">${raw(ic('grip', 'sm'))}</span>`;
   const widget = id => {
     const w = W[id]; const out = R[id](); const span = SPAN[lay.size[id]] || 3;
-    if (!Array.isArray(out)) return html`<div class="w card wdg kpi2" data-w="${id}" style="--span:${span}" aria-label="${t(w[2])}">${edit ? html`<div class="wh wh-kpi">${grip}<span class="grow"></span>${tools(id)}</div>` : ''}${out}</div>`;
-    return html`<div class="w card wdg" data-w="${id}" style="--span:${span}" aria-label="${t(w[2])}"><div class="wh">${edit ? grip : ''}<h3>${raw(ic(w[1], 'sm'))}${t(w[2])}</h3><span class="grow"></span>${edit ? tools(id) : out[0]}</div><div class="wb${id === 'recent' ? ' flush' : ''}">${out[1]}</div></div>`;
+    if (!Array.isArray(out)) return html`<div class="w card wdg kpi2" data-w="${id}" style="--span:${span}" aria-label="${t(w[2])}">${edit ? html`<div class="wh wh-kpi"><span class="grow"></span>${tools(id)}</div>` : ''}${out}</div>`;
+    return html`<div class="w card wdg" data-w="${id}" style="--span:${span}" aria-label="${t(w[2])}"><div class="wh"><h3>${raw(ic(w[1], 'sm'))}${t(w[2])}</h3><span class="grow"></span>${edit ? tools(id) : out[0]}</div><div class="wb${id === 'recent' ? ' flush' : ''}">${out[1]}</div></div>`;
   };
   const draw = () => {
     const vis = lay.order.filter(id => !lay.hidden.includes(id) && allowed(W[id]));
@@ -111,7 +110,7 @@ export async function render(host, ctx) {
     ${edit ? html`<div class="notice info dash-tip">${raw(ic('info', 'sm'))}<span>${t('dash.edit_hint')}</span></div>${hid.length ? html`<div class="dash-tray"><span class="faint small">${t('dash.hidden_w')}</span>${hid.map(id => html`<button type="button" class="chip plain dash-add" data-show="${id}">${raw(ic('plus', 'sm'))}${t(W[id][2])}</button>`)}</div>` : ''}` : ''}
     <div class="dash-grid${edit ? ' dash-edit' : ''}" data-grid>${vis.map(widget)}</div>`);
     if (sorter) sorter.destroy(); sorter = null;
-    if (edit) sorter = sortable([host.querySelector('[data-grid]')], { item: '.w', grid: true, ignore: 'input,select,textarea,button:not(.dh),[contenteditable]', label: n => n.getAttribute('aria-label'),
+    if (edit) sorter = sortable([host.querySelector('[data-grid]')], { item: '.w', grid: true, label: n => n.getAttribute('aria-label'),
       messages: { grab: n => t('wo.dnd_grab', { x: n }), moved: (n, i) => t('wo.dnd_moved', { x: n, i }), drop: n => t('wo.dnd_drop', { x: n }), cancel: n => t('wo.dnd_cancel', { x: n }) },
       onDrop: ({ order }) => { const vis2 = order.map(n => n.dataset.w); lay.order = [...vis2, ...lay.order.filter(x => !vis2.includes(x))]; persist(); } });
   };
