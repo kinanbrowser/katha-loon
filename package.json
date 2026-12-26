@@ -1,0 +1,67 @@
+{
+  "name": "adshop",
+  "productName": "AdShop",
+  "version": "2.1.2",
+  "description": "AdShop — advertising & printing shop management (Arabic/English)",
+  "main": "src/main/main.js",
+  "author": "AdShop",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "seed": "node scripts/seed.js",
+    "integrity": "node scripts/integrity.js",
+    "e2e": "node scripts/e2e.js",
+    "smoke:routes": "node scripts/routes-smoke.js",
+    "dist:win": "node scripts/build-win.js",
+    "dist:portable": "node scripts/pack-portable.js"
+  },
+  "dependencies": {
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12",
+    "playwright-core": "^1.65.1",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "sa.adshop.app",
+    "productName": "AdShop",
+    "copyright": "AdShop",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "THIRD_PARTY_NOTICES.md",
+      "!**/*.map"
+    ],
+    "extraMetadata": {
+      "main": "src/main/main.js"
+    },
+    "afterPack": "scripts/after-pack.js",
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    }
+  }
+}

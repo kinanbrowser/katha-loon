@@ -1,0 +1,79 @@
+import { html, raw, $, $$, initials } from '../lib/dom.js';
+import { ic } from '../lib/icons.js';
+import { t, getLang } from '../lib/i18n.js';
+import { call, errMsg } from '../lib/api.js';
+import { S, can } from '../lib/state.js';
+import { btn, chip, field, input, textarea, select, dateInput, check, wireForm, readForm, showError, confirmDialog, toast, busy, money, dateCell } from '../lib/ui.js';
+import { fmtMoney, todayISO, addDays, greg, dateTime } from '../lib/fmt.js';
+import { pageHead, auditCard, printDialog, attachmentsCard, statusTrack, wireTrack } from './common.js';
+import { itemsEditor, readItems, wireItems, totals, totalsBox } from './items.js';
+
+const PIPE = ['new', 'design', 'printing', 'installation', 'delivered'];
+export async function render(host, ctx) {
+  const isNew = ctx.params[0] === 'new';
+  const [emps, w] = await Promise.all([call('employees.list', {}), isNew ? null : call('wo.get', { id: +ctx.params[0] })]);
+  const d = w || { date: todayISO(), due_date: addDays(todayISO(), 7), priority: 'normal', vat_enabled: 1, items: [], status: 'new', vat_rate: S.settings.vat_rate };
+  const rate = d.vat_rate; const editable = can('work_orders', 'create') && !['delivered', 'cancelled'].includes(d.status);
+  const ro = !editable; let dirty = false;
+  const vatOn = () => !!($('[name=vat_enabled]', host)?.checked ?? d.vat_enabled);
+  const curIdx = PIPE.indexOf(d.status);
+  host.innerHTML = String(html`${pageHead({ crumbs: [{ label: t('wo.title'), href: '/work-orders' }, { label: isNew ? t('common.new') : d.number }], title: isNew ? t('wo.new') : t('doctypes.work_order'), no: d.number || '', status: isNew ? '' : chip(d.status),
+    actions: html`${btn(t('common.back'), { kind: 'ghost', act: 'back' })}${!isNew && d.status !== 'cancelled' && can('work_orders', 'cancel') ? btn(t('wo.cancel_wo'), { kind: 'danger', icon: 'x', act: 'cancel' }) : ''}${!isNew && can('work_orders', 'print') ? btn(t('common.print'), { icon: 'printer', act: 'print' }) : ''}${d.quotation_id ? html`<a class="btn btn-ghost" href="#/quotations/${d.quotation_id}">${raw(ic('quote', 'sm'))}<span>${t('doctypes.quotation')} ${d.qt_number || ''}</span></a>` : ''}${d.invoice_id ? html`<a class="btn btn-secondary" href="#/invoices/${d.invoice_id}">${raw(ic('invoice', 'sm'))}<span>${t('wo.invoice_link')}</span></a>` : !isNew && d.status !== 'cancelled' && can('invoices', 'create') ? btn(t('wo.to_invoice'), { icon: 'invoice', act: 'to-inv' }) : ''}${editable ? btn(t('common.save'), { kind: 'primary', icon: 'save', act: 'save' }) : ''}` })}
+  <div class="${isNew ? '' : 'doc'}">
+    <div class="col" style="gap:var(--s4)">
+      <form class="card" data-form novalidate autocomplete="off"><div class="card-h"><h3>${t('wo.info')}</h3>${d.qt_number ? html`<span class="chip accent">${t('wo.from_qt')} <span class="mono">${d.qt_number}</span></span>` : html`<span class="faint xs">${ro ? '' : t('common.required_note')}</span>`}</div>
+        <div class="card-b grid2">
+          ${field(t('common.customer'), input('customer_name', d.customer_name, { disabled: ro }), { req: true })}${field(t('common.customer_phone'), input('customer_phone', d.customer_phone, { disabled: ro, attrs: 'dir="ltr" inputmode="tel"' }))}
+          ${field(t('common.title'), input('title', d.title, { disabled: ro }), { req: true, span: true })}
+          ${field(t('common.date'), dateInput('date', d.date, { disabled: ro }), { req: true })}${field(t('common.due_date'), dateInput('due_date', d.due_date, { disabled: ro }))}
+          ${field(t('wo.assigned'), select('employee_id', emps.map(e => ({ value: e.id, label: `${e.name}${e.job ? ' — ' + e.job : ''}` })), d.employee_id, { empty: '', disabled: ro }))}
+          ${field(t('priority.label'), select('priority', ['low', 'normal', 'high', 'urgent'].map(p => ({ value: p, label: t('priority.' + p) })), d.priority, { disabled: ro }))}
+          ${field(t('common.notes'), textarea('notes', d.notes, { disabled: ro, rows: 2 }), { span: true })}
+        </div></form>
+    </div>
+    <aside class="side" data-side>
+      ${!isNew ? html`<div class="card box-card"><div class="sec-t">${raw(ic('chart', 'sm'))}${t('wo.pipeline')}</div>
+        <div class="pipeline">${PIPE.map((s, i) => html`<button type="button" data-status="${s}" class="${i < curIdx ? 'done' : i === curIdx ? 'cur' : ''}"${!editable || d.status === 'cancelled' ? raw(' disabled') : ''}>${i < curIdx ? raw(ic('check', 'sm')) : ''}${t('status.' + s)}</button>`)}</div></div>
+      <div class="card box-card"><div class="sec-t">${raw(ic('receipt-in', 'sm'))}${t('wo.payments')}</div>
+        <div class="bal"><span class="muted">${t('common.grand_total')}</span><b class="mono">${fmtMoney(d.total)}</b></div>
+        <div class="bal"><span class="muted">${t('common.paid')}</span><b class="mono pos">${fmtMoney(d.paid)}</b></div>
+        <div class="bal total"><span>${t('common.remaining')}</span><b class="mono">${fmtMoney(d.remaining)} <span class="cur">${t('app.currency')}</span></b></div>
+        <div class="progress"><i style="width:${raw(String(d.total ? Math.min(100, Math.round(d.paid * 100 / d.total)) : 0))}%"></i></div>
+        ${d.receipts.length ? html`<div class="wo-rcpts">${d.receipts.map(r => html`<a class="wo-rc${r.status === 'cancelled' ? ' is-cancelled' : ''}" href="#/receipts/${r.id}"><span class="typ"><i class="in">${raw(ic('receipt-in', 'sm'))}</i></span><span class="grow"><b class="mono">${r.number}</b><span class="faint xs mono">${greg(r.date)}</span></span><span class="mono b nw">${fmtMoney(r.amount)}</span>${chip(r.status)}<span class="wo-rc-go" data-tip="${t('common.open')}">${raw(ic('eye', 'sm'))}</span></a>`)}</div>` : ''}
+        ${d.remaining > 0 && d.status !== 'cancelled' && can('receipts', 'create') ? html`${btn(t('wo.receive'), { kind: 'secondary', icon: 'plus', act: 'receive', attrs: 'style="width:100%"' })}<p class="hint-xs">${t('wo.receive_hint')}</p>` : ''}</div>` : ''}
+    </aside>
+  </div>
+      <div class="card" data-items-card style="margin-top:var(--s4)"><div class="card-h"><h3>${raw(ic('orders', 'sm'))}${t('common.items')}</h3>${check('vat_enabled', !!d.vat_enabled, `${t('qt.vat_toggle')} ${rate / 100}%`, { disabled: ro })}</div>
+        ${itemsEditor(d.items, { ro, vatOn: !!d.vat_enabled, rate })}<div data-totals style="border-top:1px solid var(--border)">${totalsBox(totals(d.items, rate, !!d.vat_enabled), rate, 'wo.' + (d.id || 'new'))}</div></div>
+  ${!isNew && d.log.length ? html`<div class="card" style="margin-top:var(--s4)"><div class="card-h"><h3>${raw(ic('clock', 'sm'))}${t('wo.log')}</h3></div><div class="card-b">${statusTrack(d.log)}</div></div>` : ''}`);
+  wireTrack(host);
+  const form = $('[data-form]', host), itemsCard = $('[data-items-card]', host);
+  if (!isNew) $('[data-side]', host).append(await attachmentsCard('work_order', d.id, { editable: editable || d.status === 'delivered' }));
+  if (!ro) {
+    wireForm(form, () => { dirty = true; });
+    const recalc = wireItems(itemsCard, { rate, vatOn, onChange: x => { dirty = true; $('[data-totals]', host).innerHTML = String(totalsBox(x, rate, 'wo.' + (d.id || 'new'))); } });
+    $('[name=vat_enabled]', itemsCard).addEventListener('change', recalc);
+  }
+  const save = async button => {
+    const v = readForm(form); const it = readItems(itemsCard);
+    if (it.error) { showError(itemsCard, it.error); it.error.el?.focus(); return; }
+    const payload = { ...v, id: d.id, employee_id: +v.employee_id || null, due_date: v.due_date || null, vat_enabled: vatOn(), items: it.items };
+    await busy(button, async () => {
+      try { const id = await call('wo.save', payload); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/work-orders/' + id); }
+      catch (e) { if (e.params?.field === 'items') showError(itemsCard, e); else showError(form, e); }
+    });
+  };
+  host.addEventListener('click', async e => {
+    const s = e.target.closest('[data-status]');
+    if (s && !s.disabled) { try { await call('wo.setStatus', { id: d.id, status: s.dataset.status }); toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/work-orders/' + d.id); } catch (err) { toast('error', errMsg(err)); } return; }
+    const a = e.target.closest('[data-act]'); if (!a || a.closest('[data-side] .att')) return;
+    const act = a.dataset.act;
+    if (act === 'back') ctx.go('/work-orders');
+    if (act === 'save') save(a);
+    if (act === 'print') printDialog('work_order', { id: d.id });
+    if (act === 'to-inv') { try { const r = await call('wo.toInvoice', { id: d.id }); toast('success', t('qt.invoice_created')); ctx.go('/invoices/' + (r.invoice_id || r)); } catch (err) { toast('error', errMsg(err)); } }
+    if (act === 'receive') ctx.go(`/receipts/new?work_order_id=${d.id}&amount=${d.remaining}&back=${encodeURIComponent('/work-orders/' + d.id)}`);
+    if (act === 'cancel') { const r = await confirmDialog({ title: t('wo.cancel_wo'), body: t('wo.cancel_confirm'), tone: 'danger', icon: 'alert', ok: t('common.yes_cancel'), reason: true }); if (r) { try { await call('wo.setStatus', { id: d.id, status: 'cancelled', note: r.reason }); ctx.refreshBadges(); ctx.go('/work-orders/' + d.id); } catch (err) { toast('error', errMsg(err)); } } }
+  });
+  return { isDirty: () => dirty, onSave: () => editable && save($('[data-act=save]', host)), onPrint: () => !isNew && printDialog('work_order', { id: d.id }), onNew: () => ctx.go('/work-orders/new') };
+}
