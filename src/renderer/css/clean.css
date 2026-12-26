@@ -1,0 +1,87 @@
+/* ===== Clean: one white canvas, neutral blacks & greys, no frames — space and soft fills do the separating =====
+   Loaded last. Radii stay concentric: canvas cards 16 · controls 12 · inner chips 8 · marks 4. */
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F5F5; --surface-3:#EBEBEB;
+  --border:#EFEFEF; --border-strong:#E0E0E0;
+  --text:#111111; --text-2:#5C5C5C; --text-3:#8C8C8C;
+  --accent:#111111; --accent-hover:#2B2B2B; --accent-soft:#F0F0F0; --accent-fg:#FFFFFF; --accent-text:#111111;
+  --neutral-soft:#F2F2F2; --fill:#F5F5F5; --fill-hover:#EEEEEE;
+  --shadow-1:none; --focus:0 0 0 3px rgba(17,17,17,.10);
+  --control-h:42px; --item-h:44px; --topbar-h:76px; --sidebar-w:256px;
+}
+[data-theme="dark"]{
+  --bg:#0E0E0E; --surface:#0E0E0E; --surface-2:#1A1A1A; --surface-3:#242424;
+  --border:#1F1F1F; --border-strong:#2E2E2E;
+  --text:#F2F2F2; --text-2:#A8A8A8; --text-3:#7A7A7A;
+  --accent:#F2F2F2; --accent-hover:#FFFFFF; --accent-soft:#1F1F1F; --accent-fg:#0E0E0E; --accent-text:#F2F2F2;
+  --neutral-soft:#1C1C1C; --fill:#1A1A1A; --fill-hover:#222222;
+  --shadow-1:none; --focus:0 0 0 3px rgba(255,255,255,.12);
+}
+
+/* ---- shell: one canvas, hairline between sidebar and content ---- */
+body,.app{background:var(--surface)}
+.app{padding:0;column-gap:0}
+.sidebar{border:0;border-inline-end:1px solid var(--border);border-radius:0;box-shadow:none;background:var(--surface)}
+.brand{border-bottom:0;height:var(--topbar-h);padding:0 var(--s5)}
+.brand b{font-size:var(--fs-lgx);letter-spacing:-.01em}
+.main{gap:0}
+.topbar{border:0;border-radius:0;box-shadow:none;background:transparent;padding:0 var(--s8);height:var(--topbar-h)}
+.content{padding:var(--s2) var(--s8) var(--s8);margin-inline:0}
+
+/* ---- sidebar navigation: plain grey text, the current page is a solid black pill ---- */
+.nav{padding:var(--s3) var(--s4);gap:var(--s1)}
+.nav a{height:var(--item-h);padding:0 var(--s4);border-radius:var(--r-md);color:var(--text-2);font-weight:500;gap:var(--s35)}
+.nav a:hover{background:var(--fill);color:var(--text)}
+.nav a.on,[dir=rtl] .nav a.on{background:var(--accent);color:var(--accent-fg);font-weight:600;box-shadow:none}
+.nav a.on svg{color:var(--accent-fg)}
+.nav a.on .badge-n{background:color-mix(in srgb,var(--accent-fg) 18%,transparent);color:var(--accent-fg)}
+.nav .badge-n{background:var(--fill);color:var(--text-2)}
+.sidebar .nav .grp{color:var(--text-3);font-size:var(--fs-xs);font-weight:600;letter-spacing:.02em;padding-inline:var(--s4)}
+.app.collapsed .nav .grail.on{background:var(--accent);color:var(--accent-fg)}
+.app.collapsed .nav .grail:hover,.app.collapsed .nav .grail.open{background:var(--fill)}
+.sb-user{border:0;background:var(--fill);border-radius:var(--r-lg);margin:var(--s3) var(--s4) var(--s4)}
+.sb-user:hover{border:0;background:var(--fill-hover)}
+.sb-user .st{border-color:var(--fill)}
+
+/* ---- controls: soft grey fills, no borders; the edge appears only on focus ---- */
+.input,.select,textarea.input,.ibox{background:var(--fill);border-color:transparent;border-radius:var(--r-md)}
+.input:hover,.select:hover,.ibox:hover{background:var(--fill-hover)}
+.input:focus,.select:focus,textarea.input:focus,.ibox:focus-within{background:var(--surface);border-color:var(--text);box-shadow:var(--focus)}
+.btn{border-radius:var(--r-md)}
+.btn-secondary{background:var(--fill);border-color:transparent}
+.btn-secondary:hover{background:var(--fill-hover)}
+.btn-icon{background:var(--fill);border-color:transparent;color:var(--text-2);border-radius:var(--r-md)}
+.btn-icon:hover{background:var(--fill-hover);color:var(--text)}
+.topbar .search{background:var(--fill);border:0;border-radius:var(--r-md)}
+.topbar .date{background:var(--fill);border:0;border-radius:var(--r-md)}
+.kbd{border-color:transparent;background:var(--surface)}
+.relay{border:0;background:var(--fill);border-radius:var(--r-md)}
+.relay:hover{background:var(--fill-hover)}
+.pour{border-radius:var(--r-sm);background:var(--surface)}
+.ibox:focus-within .pour{background:var(--fill)}
+.seg{background:var(--fill);border-color:transparent;border-radius:var(--r-md)}
+
+/* ---- page titles: bigger, heavier, quieter subtitles ---- */
+.page-h{margin-bottom:var(--s6)}
+.page-h h1{font-size:var(--fs-3xl);font-weight:700;letter-spacing:-.015em}
+
+/* ---- cards: no shadow, hairline only where content needs a frame; dashboard tiles are soft fills ---- */
+.card{border:1px solid var(--border);box-shadow:none;border-radius:var(--r-lg)}
+.kpi.card,.dash-grid .w.card{background:var(--fill);border-color:transparent}
+.kpi .ico{background:var(--surface);border-radius:var(--r-md)}
+.kpi:hover{box-shadow:none;transform:none;background:var(--fill-hover)}
+.toolbar{border-bottom:0;padding:var(--s4) var(--s5) var(--s2)}
+
+/* ---- tables: no header band, very light row lines ---- */
+.t th{background:var(--surface);color:var(--text-3);font-weight:500;border-bottom:1px solid var(--border)}
+.t td{border-bottom:1px solid var(--border)}
+.t tbody tr:last-child td{border-bottom:0}
+.t tbody tr.click:hover td,.t tbody tr:hover td{background:var(--fill)}
+
+/* ---- tabs: text with an underline, no box ---- */
+.tabs{border-bottom:1px solid var(--border)}
+.tabs button{color:var(--text-3);font-weight:500}
+.tabs button.on{color:var(--text);font-weight:700;border-bottom-color:var(--text)}
+
+/* ---- menus / popovers keep a soft lift (they float above the canvas) ---- */
+.menu,.cb-pop,.nav-fly,.pop{border-color:var(--border);box-shadow:0 12px 32px -12px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.04)}
