@@ -152,8 +152,15 @@ async function createServer() {
         return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(idx));
       }
       const ext = path.extname(file).toLowerCase();
-      res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600' });
-      return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(file));
+      const body = fs.readFileSync(file);
+      // Code assets must revalidate on every load: with max-age and no version in the URL,
+      // browsers kept serving the pre-fix CSS for up to an hour after a deploy (login field
+      // outline, 2026-12-28). ETag makes revalidation a cheap 304 when unchanged.
+      const etag = '"' + crypto.createHash('sha1').update(body).digest('hex') + '"';
+      const cache = ['.html', '.css', '.js', '.mjs', '.webmanifest'].includes(ext) ? 'no-cache' : 'public, max-age=3600';
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, { etag, 'cache-control': cache }); return res.end(); }
+      res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': cache, etag });
+      return res.end(req.method === 'HEAD' ? undefined : body);
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: { code: 'UNKNOWN', params: { message: String(e && e.message || e).slice(0, 200) } } });
     }

@@ -111,7 +111,7 @@ input[type=date].input{direction:ltr;text-align:start}
 input[type=date]::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer;filter:var(--cal-filter,none)}
 [data-theme=dark] input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}
 input[type=month].input{direction:ltr}
-.ibox{position:relative;display:flex;align-items:center;height:var(--control-h);border:1px solid var(--border-strong);border-radius:var(--r-lg);background:transparent;transition:color var(--dur) var(--ease),background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.ibox{position:relative;display:flex;align-items:center;overflow:hidden;height:var(--control-h);border:1px solid var(--border-strong);border-radius:var(--r-lg);background:transparent;transition:color var(--dur) var(--ease),background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
 [data-theme="dark"] .ibox{background:color-mix(in oklch,var(--surface-2) 30%,transparent)}
 .ibox:has(input:disabled){opacity:.5;cursor:not-allowed}
 .ibox:focus-within{border-color:var(--ring);box-shadow:var(--focus)}

@@ -37,8 +37,15 @@ test('serves exact renderer with web bridge', async () => {
   assert.match(html, /css\/palettes\.css/);
   const bridge = await (await fetch(base + '/bridge.js')).text();
   assert.match(bridge, /window\.adshop/);
-  const css = await (await fetch(base + '/css/app.css')).text();
+  const cssRes = await fetch(base + '/css/app.css?v=20261228');
+  const css = await cssRes.text();
   assert.strictEqual(css, fs.readFileSync(path.join(APP, 'src/renderer/css/app.css'), 'utf8'));
+  // code assets revalidate (no hour-long stale CSS after deploy) and honour ETag
+  assert.match(html, /css\/app\.css\?v=/);
+  assert.strictEqual(cssRes.headers.get('cache-control'), 'no-cache');
+  const etag = cssRes.headers.get('etag'); assert.ok(etag);
+  const again = await fetch(base + '/css/app.css?v=20261228', { headers: { 'if-none-match': etag } });
+  assert.strictEqual(again.status, 304);
   const font = await fetch(base + '/fonts/Cairo-Regular.woff2');
   assert.strictEqual(font.status, 200);
 });
