@@ -96,6 +96,18 @@
 /* ---------- tooltip ---------- */
 .tip{position:fixed;z-index:120;max-width:min(320px,calc(100vw - 16px));padding:6px 12px;border-radius:var(--r-md);background:var(--popover);color:var(--popover-fg);border:1px solid color-mix(in oklch,var(--accent) 45%,var(--border));overflow-wrap:anywhere;font-size:var(--fs-xs);font-weight:400;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);box-shadow:var(--shadow-2)}
 .tip[data-side=bottom]{transform:translateY(-3px)}.tip.in{opacity:1;transform:none}
+/* chart tooltip = starter ChartTooltipContent, dashed indicator: popover surface,
+   title, dashed series markers, muted label + mono value (theme chart colors) */
+.ctip{position:fixed;z-index:121;min-width:128px;max-width:min(320px,calc(100vw - 16px));display:grid;gap:6px;padding:6px 10px;border-radius:8px;background:var(--popover);color:var(--popover-fg);border:1px solid color-mix(in oklch,var(--border) 50%,transparent);font-size:var(--fs-xs);line-height:1.35;pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);box-shadow:var(--shadow-3)}
+.ctip.in{opacity:1;transform:none}
+.ctip-t{font-weight:500}
+.ctip-r{display:flex;align-items:stretch;gap:8px}
+.ctip-r i{flex:none;width:0;border-inline-start:1.5px dashed;border-radius:2px}
+.ctip-l{flex:1;color:var(--text-3)}
+.ctip-r b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart rect.cband{fill:transparent;cursor:pointer;outline:none}
+.chart rect.cband.on,.chart rect.cband:focus-visible{fill:color-mix(in oklch,var(--accent) 9%,transparent)}
+.chart rect.cbar.dim{opacity:.4}
 
 /* ---------- drag & drop ---------- */
 body>.dnd-ghost{position:fixed;z-index:200;pointer-events:none;margin:0;opacity:.96;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out);will-change:left,top}
@@ -634,8 +646,6 @@ select.input.select{appearance:none;padding-inline-end:calc(var(--s8) + var(--s0
 .dash-grid .dnd-ph{border-radius:var(--r-xl);min-height:80px}
 .dash-grid .dnd-ghost{border-radius:var(--r-xl)}
 .dash-edit .wdg:hover{outline:2px dashed color-mix(in oklch,var(--accent) 55%,transparent);outline-offset:2px}
-.chart rect.cbar{cursor:pointer}
-.chart rect.cbar:hover{opacity:.82;stroke:var(--accent);stroke-width:1.5}
 
 /* ---------- narrow windows: reflow, never overlap (whole program) ---------- */
 .page-h>div:first-child{min-width:0;flex:1 1 auto}

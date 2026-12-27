@@ -327,6 +327,7 @@
     "chart": "Receipts vs expenses",
     "chart_sub": "Last 6 months · SAR",
     "wo_status": "Work orders by status",
+    "share": "Share",
     "open_total": "open orders",
     "late_note": "{n} past due date",
     "delivered_month": "Delivered this month",

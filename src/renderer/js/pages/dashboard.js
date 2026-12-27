@@ -6,6 +6,7 @@ import { call } from '../lib/api.js';
 import { S, can } from '../lib/state.js';
 import { btn, chip, table, money, dateCell, emptyState, toast, seg } from '../lib/ui.js';
 import { sortable } from '../lib/dnd.js';
+import { ctip } from '../lib/kit.js';
 import { errMsg } from '../lib/api.js';
 import { fmtMoney, fmtQty, monthName, greg } from '../lib/fmt.js';
 import { pageHead } from './common.js';
@@ -33,8 +34,10 @@ function chart(data) {
     const idx = rtl ? data.length - 1 - i : i; const cx = pl + slot * idx + slot / 2;
     [[d.receipts, 'var(--chart-a)', rtl ? 2 : -24], [d.expenses, 'var(--chart-b)', rtl ? -24 : 2]].forEach(([v, col, off]) => {
       const bh = Math.max(v > 0 ? 2 : 0, ih * Math.max(0, v) / top);
-      g.push(`<rect class="cbar" x="${(cx + off).toFixed(1)}" y="${(pt + ih - bh).toFixed(1)}" width="22" height="${bh.toFixed(1)}" rx="5" fill="${col}" data-tip="${monthName(d.month, getLang())} · ${fmtMoney(v)} ${t('app.currency')}"></rect>`);
+      g.push(`<rect class="cbar" data-g="${idx}" x="${(cx + off).toFixed(1)}" y="${(pt + ih - bh).toFixed(1)}" width="22" height="${bh.toFixed(1)}" rx="5" fill="${col}"></rect>`);
     });
+    const tip = ctip(monthName(d.month, getLang()), [[t('nav.receipts'), 'var(--chart-a)', `${fmtMoney(d.receipts)} ${t('app.currency')}`], [t('nav.expenses'), 'var(--chart-b)', `${fmtMoney(d.expenses)} ${t('app.currency')}`]]);
+    g.push(`<rect class="cband" data-g="${idx}" x="${(pl + slot * idx).toFixed(1)}" y="${pt}" width="${slot.toFixed(1)}" height="${ih}" rx="6" tabindex="0" data-ctip="${tip}" aria-label="${monthName(d.month, getLang())}: ${t('nav.receipts')} ${fmtMoney(d.receipts)}, ${t('nav.expenses')} ${fmtMoney(d.expenses)}"></rect>`);
     g.push(`<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${monthName(d.month, getLang(), true)}</text>`);
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="direction:ltr" role="img">${g.join('')}</svg>`;
@@ -81,8 +84,8 @@ export async function render(host, ctx) {
     low_stock_n: () => kpi('alert', t('dash.low_stock'), String(v.low_stock_count || 0), html`<span>${t('dash.below_min')}</span>`, '/reports/low_stock', false),
     chart: () => [html`<div class="legend"><span><i style="background:var(--chart-a)"></i>${t('nav.receipts')}</span><span><i style="background:var(--chart-b)"></i>${t('nav.expenses')}</span></div>`, html`<div class="chart">${raw(chart(d.chart))}</div>`],
     wo_status: () => [btn(t('common.view_all'), { kind: 'ghost', size: 'sm', act: 'go', attrs: 'data-to="/work-orders"' }), html`<div class="st-total"><b class="mono">${k.open_wo}</b><span class="muted">${t('dash.open_total')}${k.late_wo ? ' · ' + t('dash.late_note', { n: k.late_wo }) : ''}</span></div>
-      <div class="st-list">${ST.map(([st, col]) => html`<a class="st-row" href="#/work-orders?status=${st}">${chip(st)}<div class="bar"><i style="width:${raw(String(Math.round((d.wo_status[st] || 0) * 100 / maxSt)))}%;background:${raw(col)}"></i></div><b class="mono end-text">${d.wo_status[st] || 0}</b></a>`)}
-      <a class="st-row" href="#/work-orders?status=delivered"><span class="chip success">${t('dash.delivered_month')}</span><div class="bar"><i style="width:${raw(String(Math.round((d.wo_status.delivered_month || 0) * 100 / maxSt)))}%;background:var(--success)"></i></div><b class="mono end-text">${d.wo_status.delivered_month || 0}</b></a></div>`],
+      <div class="st-list">${ST.map(([st, col]) => { const n = d.wo_status[st] || 0; const tot = ST.reduce((s, [x]) => s + (d.wo_status[x] || 0), 0) + (d.wo_status.delivered_month || 0); return html`<a class="st-row" href="#/work-orders?status=${st}" data-ctip="${ctip(t('status.' + st), [[t('dash.open_total'), col, String(n)], [t('dash.share'), col, (tot ? Math.round(n * 1000 / tot) / 10 : 0) + '%']])}">${chip(st)}<div class="bar"><i style="width:${raw(String(Math.round(n * 100 / maxSt)))}%;background:${raw(col)}"></i></div><b class="mono end-text">${n}</b></a>`; })}
+      <a class="st-row" href="#/work-orders?status=delivered" data-ctip="${ctip(t('dash.delivered_month'), [[t('dash.open_total'), 'var(--success)', String(d.wo_status.delivered_month || 0)]])}"><span class="chip success">${t('dash.delivered_month')}</span><div class="bar"><i style="width:${raw(String(Math.round((d.wo_status.delivered_month || 0) * 100 / maxSt)))}%;background:var(--success)"></i></div><b class="mono end-text">${d.wo_status.delivered_month || 0}</b></a></div>`],
     late_wo: () => ['', (v.late_wo || []).length ? html`<div class="wlist">${v.late_wo.map(w => html`<a href="#/work-orders/${w.id}"><span class="typ"><i class="out">${raw(ic('clock'))}</i></span><div class="grow"><b>${w.title || w.customer_name}</b><span class="faint xs"><span class="mono">${w.number}</span> · ${w.customer_name}</span></div><span class="mono late-chip nw">${greg(w.due_date)}</span></a>`)}</div>` : emptyState('check-circle', t('dash.no_late'))],
     low_stock: () => [btn(t('common.view_all'), { kind: 'ghost', size: 'sm', act: 'go', attrs: 'data-to="/reports/low_stock"' }), (v.low_stock || []).length ? html`<div class="wlist">${v.low_stock.map(p => html`<a href="#/products/${p.id}"><span class="typ"><i class="neu">${raw(ic('product'))}</i></span><div class="grow"><b>${pn(p)}</b><span class="faint xs mono">${p.sku || ''}</span></div><span class="mono nw"><b class="neg">${fmtQty(p.qty)}</b> <span class="faint">/ ${fmtQty(p.min)} ${unitLabel(p.unit)}</span></span></a>`)}</div>` : emptyState('check-circle', t('dash.stock_ok'))],
     recent: () => ['', table([

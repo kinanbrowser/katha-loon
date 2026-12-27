@@ -300,6 +300,47 @@ document.addEventListener('mouseover', e => { tipify(e.target.closest && e.targe
 document.addEventListener('focusin', e => { tipify(e.target.closest && e.target.closest('[title]')); const t2 = e.target.closest('[data-tip]'); if (t2 && e.target.matches(':focus-visible')) showTip(t2); });
 document.addEventListener('focusout', hideTip); document.addEventListener('mousedown', hideTip, true); document.addEventListener('scroll', hideTip, true);
 
+// Chart tooltip, ported from the starter's ChartTooltipContent (indicator='dashed'):
+// rounded popover, category title, one row per series with a dashed vertical color
+// marker, muted label and mono value aligned to the far side. Any element carrying
+// data-ctip (see ctip()) gets it on hover, focus and tap; an SVG .cband anchor also
+// lights its category band and dims the other groups' bars (the hover cursor).
+export const ctip = (title, rows) => encodeURIComponent(JSON.stringify({ t: title, r: rows }));
+let ctEl = null, ctFor = null;
+function ctHide() {
+  if (ctEl) ctEl.classList.remove('in');
+  if (ctFor) { ctFor.classList.remove('on'); const svg = ctFor.closest('svg'); if (svg) svg.querySelectorAll('.cbar.dim').forEach(b => b.classList.remove('dim')); }
+  ctFor = null;
+}
+function ctShow(target) {
+  let data; try { data = JSON.parse(decodeURIComponent(target.getAttribute('data-ctip'))); } catch (_) { return; }
+  if (!ctEl) { ctEl = el('<div class="ctip" role="tooltip"></div>'); document.body.append(ctEl); }
+  ctHide(); ctFor = target; target.classList.add('on');
+  const svg = target.closest('svg');
+  if (svg && target.dataset.g != null) svg.querySelectorAll('.cbar').forEach(b => b.classList.toggle('dim', b.dataset.g !== target.dataset.g));
+  ctEl.replaceChildren();
+  const title = el('<div class="ctip-t"></div>'); title.textContent = data.t; ctEl.append(title);
+  for (const [label, color, value] of data.r) {
+    const row = el('<div class="ctip-r"><i></i><span class="ctip-l"></span><b class="mono"></b></div>');
+    row.querySelector('i').style.borderColor = color;
+    row.querySelector('.ctip-l').textContent = label;
+    row.querySelector('b').textContent = value;
+    ctEl.append(row);
+  }
+  ctEl.classList.add('in');
+  const a = target.getBoundingClientRect(), w = ctEl.offsetWidth, h = ctEl.offsetHeight;
+  const x = Math.min(Math.max(8, a.left + a.width / 2 - w / 2), innerWidth - w - 8);
+  const y = a.top - h - 10 >= 8 ? a.top - h - 10 : Math.min(a.bottom + 10, innerHeight - h - 8);
+  ctEl.style.left = x + 'px'; ctEl.style.top = y + 'px';
+}
+document.addEventListener('pointerover', e => { const t2 = e.target.closest && e.target.closest('[data-ctip]'); if (t2 && t2 !== ctFor) ctShow(t2); });
+document.addEventListener('pointerout', e => { const t2 = e.target.closest && e.target.closest('[data-ctip]'); if (t2 && t2 === ctFor && !(e.relatedTarget && t2.contains(e.relatedTarget))) ctHide(); });
+document.addEventListener('focusin', e => { const t2 = e.target.closest && e.target.closest('[data-ctip]'); if (t2) ctShow(t2); });
+document.addEventListener('focusout', e => { if (ctFor && e.target === ctFor) ctHide(); });
+document.addEventListener('click', e => { const t2 = e.target.closest && e.target.closest('[data-ctip]'); if (e.pointerType === 'touch' || matchMedia('(hover:none)').matches) { if (t2 && t2 !== ctFor) ctShow(t2); else if (!t2) ctHide(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ctHide(); });
+document.addEventListener('scroll', () => { if (!(ctFor && ctFor.matches(':hover'))) ctHide(); }, true); addEventListener('resize', ctHide);
+
 /** Enhance a subtree: date pickers, ranges, comboboxes, icon-button tooltips, live money. Idempotent. */
 export function upgrade(root) {
   $$('[data-dp]', root).forEach(wireDate);
