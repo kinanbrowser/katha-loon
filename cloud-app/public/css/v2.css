@@ -1046,3 +1046,143 @@ textarea.input{padding-inline:var(--s3)}
 .cb-it small{direction:ltr;unicode-bidi:isolate;text-align:start}
 .nav .gitems{margin-inline-start:calc(var(--s2) + 8px)}
 .cb-pop{max-width:min(560px,calc(100vw - 16px))}
+
+/* ---------- mobile fit (Sami 2026-12-28): same structure, phone widths only ----------
+   No layout/structure change: the sidebar becomes the existing icon rail (section
+   flyouts already open on tap), fields/toolbars wrap to the screen width, wide
+   tables/boards scroll inside their own cards, and nothing sticks out sideways. */
+@media (max-width:760px){
+  :root{--topbar-h:56px;--control-h:38px;--control-h-sm:34px;--sidebar-w:60px;--sidebar-w-collapsed:60px}
+  html,body{max-width:100%;overflow-x:clip}
+  .app,.app.collapsed{grid-template-columns:60px minmax(0,1fr);height:calc(100dvh - var(--winbar-h,0px));padding:var(--s2);column-gap:var(--s2)}
+  .login{height:calc(100dvh - var(--winbar-h,0px))}
+  .main{min-width:0}
+  /* sidebar = icon rail */
+  .brand{justify-content:center;padding:0}
+  .brand .nm,.brand .collapse-btn{display:none}
+  .nav{padding:var(--s2) var(--s1)}
+  .nav a{justify-content:center;padding:0;height:40px}
+  .nav a .lbl,.nav a .badge-n{display:none}
+  .nav a .dot{position:absolute;top:7px;inset-inline-end:var(--s25);width:7px;height:7px;border-radius:var(--r-round);background:var(--sidebar-primary)}
+  .nav button.grp{display:none}
+  .app .nav .grail{display:grid;place-items:center;position:relative;width:100%;height:40px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);cursor:pointer}
+  .app .nav .grail.on{background:var(--accent);color:var(--accent-fg)}
+  .app .nav .grail .dot{position:absolute;top:7px;inset-inline-end:var(--s25);width:7px;height:7px;border-radius:var(--r-round);background:var(--accent)}
+  .nav .ngrp[data-grp] .gitems{display:none}
+  .sb-user{justify-content:center;margin:var(--s2) var(--s1);padding:var(--s15)}
+  .sb-user .txt,.sb-user-menu{display:none}
+  .sb-user-main{flex:none;justify-content:center}
+  .shop{justify-content:center;padding:var(--s25) 0}.shop .txt{display:none}
+  /* topbar */
+  .topbar{padding:0 var(--s2);gap:var(--s15)}
+  .topbar .search{flex:1 1 auto;min-width:0;width:auto}
+  .top-actions{gap:var(--s1)}
+  .relay{padding:0 var(--s15)}
+  /* content */
+  .content{padding:var(--s3) var(--s2) var(--s6);overflow-x:clip}
+  .page,.page-h,.card,.wdg{min-width:0;max-width:100%}
+  .page-h h1{font-size:var(--fs-xl)}
+  .page-h h1.dash-greet{font-size:22px}
+  .page-h .actions{width:100%;justify-content:flex-start}
+  .card-h{padding:var(--s3);flex-wrap:wrap}
+  .card-b{padding:var(--s3)}
+  .card-f{padding:var(--s3);gap:var(--s3)}
+  img{max-width:100%}
+  .chart svg{max-width:100%;height:auto}
+  h1,h2,h3,p,.card-h h3,.wdg .wh h3{overflow-wrap:break-word}
+  .row{flex-wrap:wrap}.row>*{min-width:0}.row>.btn-icon{flex:none}
+  .content [style*="width:"]{max-width:100%}
+  .content [style*="min-width"]{min-width:0!important}
+  /* fields & buttons: full width, no iOS focus zoom, nothing wider than screen */
+  .input,.select,textarea.input,.ibox,.cb,.dp,.dr{max-width:100%}
+  .input,.select,textarea.input,.ibox input,.cb .cb-in,.dp .dp-in,.dr .dr-in,.facet-search input{font-size:16px}
+  .field{min-width:0}
+  .btn{max-width:100%;height:auto;min-height:var(--control-h);white-space:normal;text-align:center;padding-block:var(--s1)}
+  .btn-icon{width:var(--control-h);height:var(--control-h);flex:none}
+  .btn-sm{min-height:var(--control-h-sm)}
+  .check{white-space:normal}
+  .seg{max-width:100%;overflow-x:auto}
+  .tabs{max-width:calc(100% - var(--s6));margin-inline:var(--s3)}
+  .toolbar{padding:var(--s2) var(--s3)}
+  .toolbar>.ibox,.toolbar>.cb,.toolbar>[data-cb],.toolbar>span>.cb,.toolbar>.select,.toolbar>.input,.toolbar input[type=date].input{flex:1 1 100%;width:100%;min-width:0}
+  .toolbar .dr,.dr{min-width:0;width:100%}
+  .toolbar>.btn{flex:1 1 auto}
+  .rv-filters{padding:var(--s3)}
+  .rv-f{flex-wrap:wrap;width:100%}
+  .rv-w,.rv-w2{width:100%;min-width:0}
+  .rv-filters .cb,.rv-filters .select{width:100%}
+  /* grids collapse to the screen */
+  .grid2,.grid3,.grid4,.doc,.doc.wide,.row2,.set-layout,.pd{grid-template-columns:minmax(0,1fr)}
+  .side{position:static}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+  .kpi{padding:var(--s3)}
+  .kpi .val,.wdg .big{white-space:normal;overflow-wrap:anywhere}
+  .boxes,.rep-grid,.rh-grid,.map-grid,.im-ents,.ab-rows,.rv-sum{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}
+  .sumbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sumbar b{white-space:normal;overflow-wrap:anywhere}
+  .kvs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .totals-box{width:100%}
+  .totals2{min-width:0;width:100%}
+  .zsteps,.zres{grid-template-columns:minmax(0,1fr)}
+  .pd-tg{grid-template-columns:minmax(0,1fr)}
+  .set-nav{position:static;max-height:38vh}
+  .acct-main{padding:var(--s4) var(--s3)}
+  .acct-side{padding:var(--s4) var(--s3)}
+  .appt-row{grid-template-columns:auto minmax(0,1fr)}
+  .appt-row>*{min-width:0}
+  .st-row{grid-template-columns:minmax(0,1fr) 36px}
+  .st-row .bar{grid-column:1/-1;order:3}
+  .rh-hero{flex-wrap:wrap;padding:var(--s4)}
+  .rh-due{border-inline-start:0;padding-inline:0;text-align:start}
+  /* wide tables/boards scroll inside their card, never push the page */
+  .tbl-wrap,.lines-wrap,.board,.board2,.pm,.ht-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .t th:first-child,.t td:first-child{padding-inline-start:var(--s3)}
+  .t th:last-child,.t td:last-child{padding-inline-end:var(--s3)}
+  .t .wrap-cell{min-width:140px}
+  .inv-lines .itm{min-width:200px}
+  .tbl-foot{flex-wrap:wrap;gap:var(--s2);padding:var(--s3)}
+  .grid-pager{gap:var(--s2)}
+  /* calendar fits the width */
+  .cal-days{gap:2px;padding:var(--s2)}
+  .cal-day{min-height:72px;padding:var(--s1)}
+  .cal-grid.week .cal-day{min-height:120px}
+  .cal-dh b{font-size:var(--fs-lg)}
+  .cal-ev{padding:1px 4px}
+  .cal-bar{flex-wrap:wrap}
+  /* overlays & floating panels stay on screen */
+  .overlay{padding:var(--s2)}
+  .modal,.modal.lg,.modal.sm,.modal.xl{width:100%;max-height:calc(100dvh - var(--winbar-h,0px) - var(--s4))}
+  .modal-h{padding:var(--s4) var(--s4) var(--s3)}
+  .modal-b{padding:0 var(--s4) var(--s4)}
+  .modal-f{padding:var(--s3) var(--s4);flex-wrap:wrap}
+  .modal-f .btn{flex:1 1 auto}
+  .drawer,.drawer.lg{width:100%}
+  .drawer .modal-b{padding:var(--s4)}
+  .palette{width:100%;margin-top:var(--s4)}
+  .menu,.cb-pop,.dp-pop,.nav-fly,.tip,.ctip{max-width:calc(100vw - 16px)}
+  .dp-pop{flex-direction:column}
+  .dp-main{width:min(316px,calc(100vw - 16px))}
+  .dp-pre{min-width:0;flex-direction:row;flex-wrap:wrap;border-inline-end:0;border-bottom:1px solid var(--border)}
+  .toasts{width:calc(100vw - 32px);inset-inline-start:var(--s4);bottom:var(--s4)}
+  .toast{min-width:0;max-width:100%}
+  .modal.preview{width:calc(100vw - 16px);height:calc(100dvh - var(--winbar-h,0px) - 16px)}
+  .pv-stage{padding:var(--s3)}
+  /* login / lock / splash */
+  .lp-top{padding:var(--s4)}
+  .lp-center{padding:var(--s3) var(--s3) var(--s8)}
+  .lp-box{padding:var(--s6) var(--s4) var(--s4)}
+  .lp-meta{flex-wrap:wrap;gap:var(--s2)}
+  .steps{flex-wrap:wrap}
+  .lock-card{padding:var(--s6) var(--s4)}
+  .splash img{width:min(460px,80vw)}
+}
+@media (max-width:420px){
+  .sumbar,.kvs{grid-template-columns:minmax(0,1fr)}
+  .sumbar div{border-inline-start:0;border-top:1px solid var(--border)}
+  .sumbar div:first-child{border-top:0}
+}
+@media (max-width:340px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .topbar .search .ph{display:none}
+  .topbar .search{flex:none;width:var(--control-h);justify-content:center;padding:0}
+}
