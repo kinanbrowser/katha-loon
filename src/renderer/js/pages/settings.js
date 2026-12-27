@@ -16,9 +16,13 @@ import { EXT } from './settings2.js';
 import { WIDGETS, layoutOf, saveLayout } from './dashboard.js';
 
 // Settings grouped by type (owner 2026-12-26). [key, icon, perm module]; a key starting with '/' is a link to that page.
+// User preferences (per-user: appearance, dashboard layout, notification categories) live with the
+// account/profile area; program settings (company, tax, numbering, print, backup, users) stay here.
+const USER_GROUPS = [
+  ['g_look', [['appearance', 'palette', null], ['dashboard', 'home', null], ['notifications', 'bell', null]]],
+];
 const GROUPS = [
   ['g_company', [['company', 'building', 'settings']]],
-  ['g_look', [['appearance', 'palette', 'settings'], ['dashboard', 'home', 'dashboard'], ['notifications', 'bell', 'settings']]],
   ['g_sales', [['sales', 'invoice', 'settings']]],
   ['g_stock', [['inventory', 'product', 'settings'], ['units', 'scale', 'settings'], ['item_categories', 'folder', 'products'], ['/warehouses', 'warehouse', 'settings']]],
   ['g_expenses', [['categories', 'tag', 'settings']]],
@@ -28,19 +32,22 @@ const GROUPS = [
   ['g_users', [['users', 'users', 'users'], ['roles', 'shield-user', 'users']]],
   ['g_data', [['backup', 'database', 'settings'], ['import', 'upload', 'settings'], ['audit', 'clock', 'users'], ['integrity', 'check-circle', 'reports'], ['about', 'info', 'settings']]],
 ];
-const SECTIONS = GROUPS.flatMap(([, it]) => it).filter(([k]) => !k.startsWith('/'));
+const SECTIONS = [...USER_GROUPS, ...GROUPS].flatMap(([, it]) => it).filter(([k]) => !k.startsWith('/'));
+const USER_SECS = new Set(USER_GROUPS.flatMap(([, it]) => it).map(([k]) => k));
 const PERM_MODULES = ['dashboard', 'work_orders', 'quotations', 'receipts', 'payments', 'expenses', 'cashboxes', 'suppliers', 'employees', 'advances', 'payroll', 'reports', 'settings', 'users'];
 
 export async function render(host, ctx) {
   const sec = ctx.params[0];
-  const secs = SECTIONS.filter(([, , m]) => can(m, 'view'));
+  const isUser = USER_SECS.has(sec);
+  const groups = isUser ? USER_GROUPS : GROUPS;
+  const secs = SECTIONS.filter(([k, , m]) => USER_SECS.has(k) === isUser && (!m || can(m, 'view')));
   if (!secs.find(s => s[0] === sec)) return ctx.go('/settings/' + (secs[0] || ['company'])[0]);
   const s = await call('settings.get').catch(() => S.settings);
-  host.innerHTML = String(html`${pageHead({ title: sec === 'users' ? t('nav.users') : t('set.title') })}
-  <div class="set-layout"><nav class="card set-nav">${GROUPS.map(([g, items]) => { const vis = items.filter(([, , m]) => can(m, 'view')); return vis.length ? html`<div class="set-grp">${html`<div class="set-gt">${t('set.' + g)}</div>`}${vis.map(([k, i]) => (k.startsWith('/') ? html`<button type="button" data-go="${k}">${raw(ic(i, 'sm'))}<span>${t('nav.' + k.slice(1))}</span>${raw(ic('chev-right', 'sm'))}</button>` : html`<button type="button" data-sec="${k}" class="${k === sec ? 'on' : ''}" aria-current="${k === sec ? 'page' : 'false'}">${raw(ic(i, 'sm'))}<span>${t('set.' + k)}</span></button>`))}</div>` : ''; })}</nav><div data-sec-body></div></div>`);
+  host.innerHTML = String(html`${pageHead({ title: sec === 'users' ? t('nav.users') : t(isUser ? 'set.user_title' : 'set.program_title') })}
+  <div class="set-layout"><nav class="card set-nav">${groups.map(([g, items]) => { const vis = items.filter(([, , m]) => !m || can(m, 'view')); return vis.length ? html`<div class="set-grp">${html`<div class="set-gt">${t('set.' + g)}</div>`}${vis.map(([k, i]) => (k.startsWith('/') ? html`<button type="button" data-go="${k}">${raw(ic(i, 'sm'))}<span>${t('nav.' + k.slice(1))}</span>${raw(ic('chev-right', 'sm'))}</button>` : html`<button type="button" data-sec="${k}" class="${k === sec ? 'on' : ''}" aria-current="${k === sec ? 'page' : 'false'}">${raw(ic(i, 'sm'))}<span>${t('set.' + k)}</span></button>`))}</div>` : ''; })}</nav><div data-sec-body></div></div>`);
   host.querySelector('.set-nav').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) return ctx.go(g.dataset.go); const b = e.target.closest('[data-sec]'); if (b) ctx.go('/settings/' + b.dataset.sec); });
   const body = $('[data-sec-body]', host);
-  const editable = can(sec === 'users' ? 'users' : 'settings', 'create');
+  const editable = isUser || can(sec === 'users' ? 'users' : 'settings', 'create');
   const card = (title, inner, foot = true) => html`<form class="card" novalidate data-form><div class="card-h"><h3>${title}</h3></div><div class="card-b">${inner}</div>${foot && editable ? html`<div class="modal-f" style="border-radius:0 0 var(--r-xl) var(--r-xl)">${btn(t('common.save'), { kind: 'primary', icon: 'save', act: 'save', type: 'submit' })}</div>` : ''}</form>`;
   const saveSettings = async (patch, form) => { const b = $('[data-act=save]', form); await busy(b, async () => { try { const ns = await call('settings.save', patch); toast('success', t('common.saved')); await updateSession(null, ns); } catch (e) { showError(form, e); } }); };
   const c = s.company || {}; const P = s.print || {};
@@ -84,7 +91,7 @@ export async function render(host, ctx) {
         <span class="pal-prev"><span class="pv-side"><i class="pv-dot"></i><i class="pv-line"></i><i class="pv-line"></i><i class="pv-line"></i></span>
         <span class="pv-main"><span class="pv-aa">Aa</span><span class="pv-bars">${bars.map((h, i) => html`<i style="height:${h}%;background:${pv.chart[i % pv.chart.length]}"></i>`)}</span><i class="pv-pill"></i></span></span>
         <span class="pal-meta"><b>${paletteName(x, getLang()) || t('set.palette_brand')}</b><i class="pal-radio"></i></span></button>`; };
-    body.innerHTML = String(card(t('set.appearance'), html`<div class="stack" style="max-width:520px">${field(t('set.theme'), seg('theme', [{ value: 'light', label: t('set.light'), icon: 'sun' }, { value: 'dark', label: t('set.dark'), icon: 'moon' }, { value: 'system', label: t('set.system') }], s.theme, { lg: true }))}${field(t('set.language'), seg('lang', [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }], s.lang, { lg: true }))}${field(t('set.auto_lock'), input('auto_lock_minutes', s.auto_lock_minutes, { type: 'number', attrs: 'min="0" max="240" data-type="int" dir="ltr"' }))}</div>
+    body.innerHTML = String(card(t('set.appearance'), html`<div class="stack" style="max-width:520px">${field(t('set.theme'), seg('theme', [{ value: 'light', label: t('set.light'), icon: 'sun' }, { value: 'dark', label: t('set.dark'), icon: 'moon' }, { value: 'system', label: t('set.system') }], s.theme, { lg: true }))}${field(t('set.language'), seg('lang', [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }], s.lang, { lg: true }))}${field(t('us.density'), seg('density', [{ value: 'comfortable', label: t('us.comfortable') }, { value: 'compact', label: t('us.compact') }], (S.user.prefs || {}).density || 'comfortable', { lg: true }))}${field(t('us.motion'), seg('motion', [{ value: 'full', label: t('us.motion_full') }, { value: 'reduced', label: t('us.motion_reduced') }], (S.user.prefs || {}).motion || 'full', { lg: true }))}${field(t('set.auto_lock'), input('auto_lock_minutes', s.auto_lock_minutes, { type: 'number', attrs: 'min="0" max="240" data-type="int" dir="ltr"' }))}</div>
       <div class="field" style="margin-top:var(--s6)"><label>${t('set.palette')}</label><span class="hint">${t('set.palette_hint')}</span>
       <div class="pal-grid" role="radiogroup" aria-label="${t('set.palette')}" style="margin-top:var(--s3)">${PALETTES.map(palCard)}</div></div>`));
     const form = $('[data-form]', body); wireForm(form);
@@ -93,7 +100,9 @@ export async function render(host, ctx) {
       $$('.pal-card', form).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
       try { S.user.prefs = await call('app.userPrefs', { palette: b.dataset.pal }); S.settings = await call('app.prefs', { palette: b.dataset.pal }); toast('success', t('common.saved')); }
       catch (err) { applyPalette(prev); toast('error', errMsg(err)); } });
-    form.onsubmit = e => { e.preventDefault(); const v = readForm(form); saveSettings({ theme: v.theme, lang: v.lang, auto_lock_minutes: v.auto_lock_minutes ?? 0 }, form); };
+    form.onsubmit = async e => { e.preventDefault(); const v = readForm(form);
+      try { S.user.prefs = await call('app.userPrefs', { density: v.density, motion: v.motion }); document.documentElement.dataset.density = v.density; document.documentElement.dataset.motion = v.motion; } catch (err) { return toast('error', errMsg(err)); }
+      saveSettings({ theme: v.theme, lang: v.lang, auto_lock_minutes: v.auto_lock_minutes ?? 0 }, form); };
   }
   if (sec === 'numbering') {
     const boxes = await call('boxes.list', {});

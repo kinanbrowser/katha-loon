@@ -29,10 +29,9 @@ export const NAV = [
     { id: 'advances', icon: 'advance', route: '/advances', mod: 'advances', badge: 'advances', newRoute: '/advances/new' },
     { id: 'payroll', icon: 'salary', route: '/payroll', mod: 'payroll', newRoute: '/payroll?new=1' }] },
   { group: null, items: [{ id: 'reports', icon: 'chart', route: '/reports', mod: 'reports' }] },
+  { group: null, items: [{ id: 'settings', icon: 'settings', route: '/settings/company', mod: 'settings' }] },
   { group: 'g_account', icon: 'user', items: [
-    { id: 'profile', icon: 'user', route: '/profile', mod: null },
     { id: 'notifications', icon: 'bell', route: '/settings/notifications', mod: 'settings' },
-    { id: 'settings', icon: 'settings', route: '/settings/company', mod: 'settings' },
     { id: 'login', icon: 'lock', route: '/profile', mod: null, act: 'lock' }] },
 ];
 // route table: pattern -> page module + nav id. Pages not built yet are simply absent (their nav items hide).

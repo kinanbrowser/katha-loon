@@ -110,7 +110,7 @@ document.addEventListener('click', e => {
   const tb = b.closest('table[data-tid]'); const reg = tb && ACTS.get(tb.dataset.tid); if (!reg) return;
   const row = reg.rows.find(r => String(r.id) === b.dataset.rid); if (!row) return;
   if (b.dataset.ract) { const fn = reg.acts[b.dataset.ract]; if (fn) fn(row); return; }
-  const keys = Object.keys(reg.acts).filter(k => reg.acts[k] && (!reg.acts[k].when || reg.acts[k].when(row)));
+  const keys = Object.keys(reg.acts).filter(k => !['open', 'print'].includes(k) && reg.acts[k] && (!reg.acts[k].when || reg.acts[k].when(row))); // eye+print stay visible buttons
   const items = [];
   for (const k of keys.filter(k => !DANGER_ACTS.has(k))) { const [icn, lbl] = ACT_DEF[k] || ['file', k]; items.push({ icon: icn, label: t(lbl), run: () => reg.acts[k](row) }); }
   const danger = keys.filter(k => DANGER_ACTS.has(k));
@@ -123,7 +123,11 @@ export function table(cols, rows, { rowAttrs = () => '', empty, foot, acts } = {
   if (acts) {
     ACTS.set(tid, { acts, rows }); if (ACTS.size > 30) ACTS.delete(ACTS.keys().next().value);
     const keys = Object.keys(acts).filter(k => acts[k]);
-    cols = [...cols, { label: '', cls: 'ract-c', render: r => { const ks = keys.filter(k => !acts[k].when || acts[k].when(r)); if (!ks.length) return ''; if (ks.length === 1) { const k = ks[0]; const [icn, lbl] = ACT_DEF[k] || ['file', k]; const L = esc(t(lbl)); return raw(`<div class="ract"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-ract="${k}" data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}">${ic(icn, 'sm')}</button></div>`); } const L = esc(t('common.actions')); return raw(`<div class="ract"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-rmenu data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}" aria-haspopup="menu">${ic('more', 'sm')}</button></div>`); } }];
+    cols = [...cols, { label: '', cls: 'ract-c', render: r => { const ks = keys.filter(k => !acts[k].when || acts[k].when(r)); if (!ks.length) return '';
+      const vis = ks.filter(k => ['open', 'print'].includes(k)); const rest = ks.filter(k => !vis.includes(k));
+      const btn1 = k => { const [icn, lbl] = ACT_DEF[k] || ['file', k]; const L = esc(t(lbl)); return `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-ract="${k}" data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}">${ic(icn, 'sm')}</button>`; };
+      const L = esc(t('common.actions'));
+      return raw(`<div class="ract">${vis.map(btn1).join('')}${rest.length === 1 ? btn1(rest[0]) : rest.length ? `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-rmenu data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}" aria-haspopup="menu">${ic('more', 'sm')}</button>` : ''}</div>`); } }];
     for (const k of keys) if (acts[k].fn) acts[k] = Object.assign(acts[k].fn, { when: acts[k].when });
   }
   return html`<div class="tbl-wrap"><table class="t" data-tid="${tid}"><thead><tr>${cols.map(c => html`<th class="${raw((c.n ? 'n ' : '') + (c.cls || ''))}"${c.w ? raw(` style="width:${c.w}"`) : ''}>${c.label}</th>`)}</tr></thead>

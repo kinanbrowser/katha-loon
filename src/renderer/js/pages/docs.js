@@ -81,7 +81,6 @@ export async function renderList(host, ctx) {
     ${facet('status', t('common.status'), ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '')}
     ${type !== 'advance' && type !== 'expense' && type !== 'bill' ? facet('box_id', t('common.box'), boxes.map(b => ({ value: b.id, label: b.name })), '') : ''}
     ${periodBar(f.from, f.to)}
-    <span class="grow"></span>${btn(t('common.print'), { icon: 'printer', act: 'print', size: 'sm' })}
   </div><div data-rows>${skeletonRows(8, 7)}</div><div data-sum></div></div>`);
   const rowsEl = $('[data-rows]', host), sumEl = $('[data-sum]', host);
   let rows = [];
@@ -104,7 +103,6 @@ export async function renderList(host, ctx) {
     const tr = e.target.closest('tr[data-id]'); if (tr) return open(tr.dataset.id);
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'new') ctx.go(`${DOC_ROUTE[type]}/new`);
-    if (a.dataset.act === 'print') toast('info', t('rep.choose'));
   });
   host.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && e.key === 'Enter') open(tr.dataset.id); });
   await load();

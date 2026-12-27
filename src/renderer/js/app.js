@@ -92,7 +92,7 @@ function renderShell() {
     <div class="brand"><div class="logo">${logo}</div><div class="nm"><b title="${cname}">${cname}</b>${cname.length < 22 ? html`<small class="ellipsis">${tag}</small>` : ""}</div>
       <button class="btn btn-icon collapse-btn" data-act="collapse" title="${t(collapsed ? 'nav.expand' : 'nav.collapse')}" aria-label="${t('nav.collapse')}">${raw(ic('panel', 'sm'))}</button></div>
     <nav class="nav" aria-label="main">${navHtml}</nav>
-    <div class="sb-user" data-act="user" role="button" tabindex="0" aria-haspopup="menu" title="${u.name}"><span class="avw"><span class="avatar">${u.avatar ? html`<img src="${u.avatar}" alt="">` : initials(u.name)}</span><i class="st"></i></span><span class="txt"><b>${u.name}</b><small>${t('roles.' + u.role)}</small></span>${raw(ic('more', 'sm'))}</div>
+    <div class="sb-user"><button type="button" class="sb-user-main" data-act="profile" aria-label="${t('nav.profile')}"><span class="avw"><span class="avatar">${u.avatar ? html`<img src="${u.avatar}" alt="">` : initials(u.name)}</span><i class="st"></i></span><span class="txt"><b>${u.name}</b><small>${t('roles.' + u.role)}</small></span></button><button type="button" class="sb-user-menu" data-act="user" aria-haspopup="menu" aria-label="${t('common.actions')}">${raw(ic('more', 'sm'))}</button></div>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -101,15 +101,15 @@ function renderShell() {
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
       ${can('settings', 'edit') ? raw(relayHtml()) : ''}
       <button class="btn btn-icon notify-btn" data-act="notify" title="${t('notify.title')}" aria-label="${t('notify.title')}" aria-haspopup="dialog">${raw(ic('bell', 'sm'))}<span class="notify-badge hidden" data-notify-badge></span></button>
-      <button class="btn btn-icon lang-btn" data-act="lang" title="${t('top.lang')}" aria-label="${t('top.lang')}">${L === 'ar' ? 'EN' : 'ع'}</button>
-      <button class="btn btn-icon" data-act="theme" title="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}">${raw(ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'sm'))}</button>
+      <button class="btn btn-icon lang-btn" data-act="lang" data-tip="${t('top.lang')}" aria-label="${t('top.lang')}">${L === 'ar' ? 'EN' : 'ع'}</button>
+      <button class="btn btn-icon" data-act="theme" data-tip="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}" aria-label="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}">${raw(ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'sm'))}</button>
     </header>
     <main class="content" id="content"></main>
   </div></div>`);
   const app = $('#app');
   app.addEventListener('click', onShellClick);
   $('.search', app).addEventListener('keydown', e => { if (e.key === 'Enter') openPalette(); });
-  $('.sb-user', app).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userMenu($('.sb-user', app)); } });
+
   if (window.innerWidth < 1200) $('.date', app)?.remove();
   wireRelay($('[data-relay]', app));
   wireSateen($('#content', app));
@@ -126,6 +126,7 @@ function onShellClick(e) {
   else if (act === 'theme') { const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setPrefs({ theme: next }); }
   else if (act === 'lang') setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' });
   else if (act === 'user') userMenu(a);
+  else if (act === 'profile') go('/profile');
   else if (act === 'notify') openNotifications(a, go);
   else if (act === 'lock') { e.preventDefault(); lockNow(); }
   else if (act === 'grp') { const g = a.closest('.ngrp'); const open = !g.classList.contains('open'); $$('.nav .ngrp[data-grp]').forEach(x => { const on = open && x === g; x.classList.toggle('open', on); x.querySelector('[data-act=grp]')?.setAttribute('aria-expanded', String(on)); }); prefs.set('nav.open', open ? g.dataset.grp : null); syncRailDots(); }
@@ -142,32 +143,12 @@ async function setPrefs(p) {
 function userMenu(anchor) {
   const u = S.user; const dark = document.documentElement.dataset.theme === 'dark';
   menu(anchor, [
-    { icon: 'user', label: t('top.profile'), run: () => go('/profile') },
-    { icon: 'sliders', label: t('top.user_settings'), run: userSettings },
-    { icon: dark ? 'sun' : 'moon', label: t(dark ? 'top.theme_light' : 'top.theme_dark'), run: () => setPrefs({ theme: dark ? 'light' : 'dark' }) },
-    { group: 'actions', icon: 'globe', label: t('top.lang'), run: () => setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' }) },
+    { icon: 'sliders', label: t('top.user_settings'), run: () => go('/settings/appearance') },
     { icon: 'keyboard', label: t('top.shortcuts'), kbd: 'F1', run: shortcutsHelp },
     '-',
     { group: 'actions', icon: 'lock', label: t('top.lock'), kbd: 'Ctrl L', run: lockNow },
     { icon: 'logout', label: t('top.logout'), danger: true, run: logout },
   ], { header: html`<span class="avatar">${u.avatar ? html`<img src="${u.avatar}" alt="">` : initials(u.name)}</span><div><b style="display:block">${u.name}</b><small class="faint">${u.username} · ${t('roles.' + u.role)}</small></div>` });
-}
-/** Per-user settings (stored on the user via app.userPrefs): theme, language, density, motion. */
-function userSettings() {
-  let up = S.user.prefs || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } }
-  const p = { theme: S.settings.theme || 'system', lang: getLang(), density: up.density || 'comfortable', motion: up.motion || 'full', palette: isPalette(up.palette) ? up.palette : 'katha-loon' };
-  const sg = (name, opts) => html`<div class="field"><label>${t('us.' + name)}</label><div class="seg lg" role="radiogroup">${opts.map(([v, l]) => html`<button type="button" data-n="${name}" data-v="${v}" class="${p[name] === v ? 'on' : ''}">${l}</button>`)}</div></div>`;
-  const palSel = html`<div class="field"><label>${t('us.palette')}</label><select class="input select" data-pal>${PALETTES.map(x => html`<option value="${x.value}" ${x.value === p.palette ? 'selected' : ''}>${paletteName(x, getLang()) || t('set.palette_brand')}</option>`)}</select></div>`;
-  const body = el(html`<div class="stack">${palSel}${sg('theme', [['light', t('us.light')], ['dark', t('us.dark')], ['system', t('us.system')]])}${sg('lang', [['ar', 'العربية'], ['en', 'English']])}${sg('density', [['comfortable', t('us.comfortable')], ['compact', t('us.compact')]])}${sg('motion', [['full', t('us.motion_full')], ['reduced', t('us.motion_reduced')]])}</div>`);
-  body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; p[b.dataset.n] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  const foot = el(html`<div style="display:contents"><button class="btn btn-ghost" data-x>${t('common.cancel')}</button><button class="btn btn-primary" data-ok>${raw(ic('save', 'sm'))}<span>${t('common.save')}</span></button></div>`);
-  const o = overlay({ title: t('top.user_settings'), icon: 'sliders', body, foot, size: 'sm' });
-  foot.addEventListener('click', async e => {
-    if (e.target.closest('[data-x]')) return o.close();
-    if (!e.target.closest('[data-ok]')) return;
-    try { p.palette = body.querySelector('[data-pal]').value;
-      S.user.prefs = await call('app.userPrefs', { theme: p.theme, lang: p.lang, density: p.density, motion: p.motion, palette: p.palette }); applyUserPrefs(); o.close(); await setPrefs({ theme: p.theme, lang: p.lang, palette: p.palette }); } catch (err) { toast('error', errMsg(err)); }
-  });
 }
 function applyUserPrefs() { let up = (S.user && S.user.prefs) || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } } document.documentElement.dataset.density = up.density || 'comfortable'; document.documentElement.dataset.motion = up.motion || 'full'; applyPalette(up.palette || (S.settings && S.settings.palette)); }
 /** collapsed rail: a section icon shows a dot when any of its items has a badge */
@@ -205,7 +186,7 @@ async function route() {
   if (!match) return go(first ? first.route : '/profile');
   const navId = match.nav;
   const item = ALL_ITEMS.find(i => i.id === navId);
-  if (item && !can(item.mod, 'view') && !(p === '/settings/users' && can('users', 'view'))) return go(first ? first.route : '/profile');
+  if (item && item.mod && !can(item.mod, 'view') && !(p === '/settings/users' && can('users', 'view'))) return go(first ? first.route : '/profile');
   lastHash = location.hash;
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navId));
   // single-open accordion: only the active page's group stays open

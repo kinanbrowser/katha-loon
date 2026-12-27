@@ -394,7 +394,6 @@
     "moved_to": "Moved to “{x}”",
     "overdue_only": "Overdue only",
     "progress": "Progress",
-    "sort_by": "Sort",
     "sort_manual": "Manual (drag)",
     "sort_name": "Name",
     "sort_date": "Date created",
@@ -402,8 +401,6 @@
     "sort_progress": "Progress",
     "sort_priority": "Priority",
     "sort_manual_on": "Switched to manual order",
-    "asc": "Ascending",
-    "desc": "Descending",
     "size": "Size",
     "done": "Done",
     "stages": "Stages",
@@ -659,6 +656,8 @@
     "choose": "Choose a report"
   },
   "set": {
+    "user_title": "User settings",
+    "program_title": "Program settings",
     "title": "Settings",
     "company": "Company",
     "appearance": "Appearance & language",
@@ -780,6 +779,13 @@
     "account": "Account",
     "set_password": "Set password",
     "confirm_password": "Confirm password",
+    "account_sub": "Manage your account info",
+    "profile_details": "Profile details",
+    "email_addresses": "Email addresses",
+    "phone_numbers": "Phone numbers",
+    "upload": "Upload",
+    "avatar_note": "Recommended size 1:1, up to 10MB",
+    "perms_details": "Permission details",
     "pw_mismatch": "Passwords do not match"
   },
   "perm": {
@@ -1819,13 +1825,8 @@
     "f_payment_terms": "Payment terms (days)"
   },
   "grid": {
-    "columns": "Columns",
-    "move_earlier": "Move earlier",
-    "move_later": "Move later",
-    "reset": "Reset columns",
-    "rows_per_page": "Rows per page",
+"rows_per_page": "Rows per page",
     "page_of": "Page {x} of {y}",
-    "search_columns": "Search columns…",
     "first": "First",
     "prev": "Previous",
     "next": "Next",
