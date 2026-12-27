@@ -7,7 +7,8 @@ import { btn, chip, field, input, textarea, select, seg, check, wireForm, readFo
 import { dateTime, dateTimeShort, greg, fmtMoney } from '../lib/fmt.js';
 import { pageHead, formDrawer } from './common.js';
 import { updateSession, applyPalette, currentPalette } from '../app.js';
-import { PALETTES } from '../lib/palettes.js';
+import { PALETTES, paletteName } from '../lib/palettes.js';
+import { rolePreset, applyRolePreset } from '../lib/role-presets.js';
 import { downscaleImage } from '../lib/image.js';
 import { toggle } from '../lib/kit.js';
 import { DOC_ROUTE } from '../nav.js';
@@ -82,7 +83,7 @@ export async function render(host, ctx) {
       return html`<button type="button" class="pal-card ${x.value === cur ? 'on' : ''}" data-pal="${x.value}" role="radio" aria-checked="${x.value === cur}" style="${style}">
         <span class="pal-prev"><span class="pv-side"><i class="pv-dot"></i><i class="pv-line"></i><i class="pv-line"></i><i class="pv-line"></i></span>
         <span class="pv-main"><span class="pv-aa">Aa</span><span class="pv-bars">${bars.map((h, i) => html`<i style="height:${h}%;background:${pv.chart[i % pv.chart.length]}"></i>`)}</span><i class="pv-pill"></i></span></span>
-        <span class="pal-meta"><b>${x.name || t('set.palette_brand')}</b><i class="pal-radio"></i></span></button>`; };
+        <span class="pal-meta"><b>${paletteName(x, getLang()) || t('set.palette_brand')}</b><i class="pal-radio"></i></span></button>`; };
     body.innerHTML = String(card(t('set.appearance'), html`<div class="stack" style="max-width:520px">${field(t('set.theme'), seg('theme', [{ value: 'light', label: t('set.light'), icon: 'sun' }, { value: 'dark', label: t('set.dark'), icon: 'moon' }, { value: 'system', label: t('set.system') }], s.theme, { lg: true }))}${field(t('set.language'), seg('lang', [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }], s.lang, { lg: true }))}${field(t('set.auto_lock'), input('auto_lock_minutes', s.auto_lock_minutes, { type: 'number', attrs: 'min="0" max="240" data-type="int" dir="ltr"' }))}</div>
       <div class="field" style="margin-top:var(--s6)"><label>${t('set.palette')}</label><span class="hint">${t('set.palette_hint')}</span>
       <div class="pal-grid" role="radiogroup" aria-label="${t('set.palette')}" style="margin-top:var(--s3)">${PALETTES.map(palCard)}</div></div>`));
@@ -156,7 +157,7 @@ export async function render(host, ctx) {
     ${table([{ label: t('common.name'), render: u => html`<span class="row"><span class="avatar">${u.avatar ? html`<img src="${u.avatar}" alt="">` : u.name.slice(0, 1)}</span><span><b class="b" style="display:block">${u.name}</b><span class="mono faint xs">${u.username}</span></span></span>` }, { label: t('set.role'), render: u => chip(u.role === 'admin' ? 'converted' : u.role === 'accountant' ? 'sent' : 'draft', t('roles.' + u.role)) }, { label: t('set.perms'), render: u => (u.perms ? html`<span class="chip warning">${t('set.perm_custom')}</span>` : '—') }, { label: t('set.last_login'), render: u => html`<span class="mono small">${u.last_login ? dateTime(u.last_login, getLang()) : '—'}</span>` }, { label: t('common.status'), render: u => (u.active ? chip('posted', t('common.active')) : chip('cancelled', t('common.inactive'))) }],
       users, { rowAttrs: u => (editable ? `class="click" data-user="${u.id}"` : '') })}</div>`);
     const edit = u => {
-      u = u || { role: 'staff' }; const pm = u.permissions || {};
+      u = u || { role: 'staff' }; const pm = u.permissions || rolePreset(u.role || 'staff');
       const o = formDrawer({ title: u.id ? u.name : t('set.new_user'), icon: 'shield-user', size: 'lg', body: html`<div class="grid2">${field(t('common.name'), input('name', u.name), { req: true })}${field(t('login.username'), input('username', u.username, { attrs: 'dir="ltr"' }), { req: true })}
         ${field(t('set.role'), select('role', ['admin', 'accountant', 'staff'].map(r => ({ value: r, label: t('roles.' + r) })), u.role))}${field(u.id ? t('set.new_password') : t('login.password'), input('password', '', { type: 'password', attrs: 'dir="ltr" autocomplete="new-password"' }), { req: !u.id, hint: t('set.pw_hint') })}</div>
         <div class="field"><label>${check('custom', !!u.perms, t('set.perm_custom'))}</label><span class="hint">${t('set.perm_note')}</span></div>
@@ -166,6 +167,7 @@ export async function render(host, ctx) {
           const perms = {}; if (v.custom) for (const m of PERM_MODULES) { perms[m] = {}; for (const a of ['view', 'create', 'post', 'cancel', 'print']) perms[m][a] = form.querySelector(`[name=p_${m}_${a}]`).checked; }
           await call('users.save', { id: u.id, name: v.name, username: v.username, role: v.role, password: v.password || undefined, perms: v.custom ? perms : null }); toast('success', t('common.saved')); ctx.go('/settings/users');
         } });
+      o.el.addEventListener('change', e => { if (e.target.name === 'role') applyRolePreset(o.el, e.target.value); });
       o.el.addEventListener('click', async e => { if (e.target.closest('[data-act=toggle]')) { try { await call('users.setActive', { id: u.id, active: !u.active }); o.close(); ctx.go('/settings/users'); } catch (err) { toast('error', errMsg(err)); } } });
     };
     body.addEventListener('click', e => { if (e.target.closest('[data-act=new]')) edit(null); const r = e.target.closest('[data-user]'); if (r) edit(users.find(u => u.id === +r.dataset.user)); });

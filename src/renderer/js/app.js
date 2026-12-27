@@ -16,7 +16,7 @@ import { loadUnits } from './lib/units.js';
 import './lib/grid.js'; // list/report tables → TanStack grid (sort, columns, resize, virtual)
 import './lib/numflow.js';
 import { NAV, ALL_ITEMS, ROUTES, DOC_ROUTE } from './nav.js';
-import { PALETTES, isPalette } from './lib/palettes.js';
+import { PALETTES, isPalette, paletteName } from './lib/palettes.js';
 import * as auth from './pages/auth.js';
 
 const root = document.getElementById('root');
@@ -95,7 +95,7 @@ function renderShell() {
   </aside>
   <div class="main">
     <header class="topbar">
-      <div class="search" data-act="palette" role="button" tabindex="0">${raw(ic('search', 'sm'))}<span class="ph">${t('top.search')}</span><span class="kbd">Ctrl K</span></div>
+      <div class="search" data-search>${raw(ic('search', 'sm'))}<input class="search-in" type="text" placeholder="${t('top.search')}" aria-label="${t('common.search')}" role="combobox" aria-expanded="false" aria-controls="top-search-res" aria-autocomplete="list" autocomplete="off"><span class="kbd">Ctrl K</span><div class="search-res" id="top-search-res" role="listbox" hidden></div></div>
       <span class="grow"></span>
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
       ${can('settings', 'edit') ? raw(relayHtml()) : ''}
@@ -106,7 +106,7 @@ function renderShell() {
   </div></div>`);
   const app = $('#app');
   app.addEventListener('click', onShellClick);
-  $('.search', app).addEventListener('keydown', e => { if (e.key === 'Enter') openPalette(); });
+  wireTopSearch(app);
   $('.sb-user', app).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userMenu($('.sb-user', app)); } });
   if (window.innerWidth < 1200) $('.date', app)?.remove();
   wireRelay($('[data-relay]', app));
@@ -120,7 +120,6 @@ function onShellClick(e) {
   const a = e.target.closest('[data-act]'); if (!a || !a.closest('.sidebar, .topbar')) return;
   const act = a.dataset.act;
   if (act === 'collapse') { const app = $('#app'); app.classList.toggle('collapsed'); prefs.set('sidebar.collapsed', app.classList.contains('collapsed')); a.title = t(app.classList.contains('collapsed') ? 'nav.expand' : 'nav.collapse'); }
-  else if (act === 'palette') openPalette();
   else if (act === 'theme') { const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setPrefs({ theme: next }); }
   else if (act === 'lang') setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' });
   else if (act === 'user') userMenu(a);
@@ -153,7 +152,7 @@ function userSettings() {
   let up = S.user.prefs || {}; if (typeof up === 'string') { try { up = JSON.parse(up); } catch (_) { up = {}; } }
   const p = { theme: S.settings.theme || 'system', lang: getLang(), density: up.density || 'comfortable', motion: up.motion || 'full', palette: isPalette(up.palette) ? up.palette : 'katha-loon' };
   const sg = (name, opts) => html`<div class="field"><label>${t('us.' + name)}</label><div class="seg lg" role="radiogroup">${opts.map(([v, l]) => html`<button type="button" data-n="${name}" data-v="${v}" class="${p[name] === v ? 'on' : ''}">${l}</button>`)}</div></div>`;
-  const palSel = html`<div class="field"><label>${t('us.palette')}</label><select class="input" data-pal>${PALETTES.map(x => html`<option value="${x.value}" ${x.value === p.palette ? 'selected' : ''}>${x.name || t('set.palette_brand')}</option>`)}</select></div>`;
+  const palSel = html`<div class="field"><label>${t('us.palette')}</label><select class="input select" data-pal>${PALETTES.map(x => html`<option value="${x.value}" ${x.value === p.palette ? 'selected' : ''}>${paletteName(x, getLang()) || t('set.palette_brand')}</option>`)}</select></div>`;
   const body = el(html`<div class="stack">${palSel}${sg('theme', [['light', t('us.light')], ['dark', t('us.dark')], ['system', t('us.system')]])}${sg('lang', [['ar', 'العربية'], ['en', 'English']])}${sg('density', [['comfortable', t('us.comfortable')], ['compact', t('us.compact')]])}${sg('motion', [['full', t('us.motion_full')], ['reduced', t('us.motion_reduced')]])}</div>`);
   body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; p[b.dataset.n] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   const foot = el(html`<div style="display:contents"><button class="btn btn-ghost" data-x>${t('common.cancel')}</button><button class="btn btn-primary" data-ok>${raw(ic('save', 'sm'))}<span>${t('common.save')}</span></button></div>`);
@@ -209,7 +208,7 @@ async function route() {
   if (item) { const g = NAV.find(x => x.group && x.items.includes(item)); if (g) prefs.set('nav.open', g.group); }
   syncRailDots();
   if (current && current.page && current.page.cleanup) current.page.cleanup();
-  document.querySelectorAll('.menu').forEach(m => m.remove());
+  document.querySelectorAll('.menu').forEach(m => m.remove()); closeTopSearch();
   while (topOverlay()) topOverlay().close();
   const content = $('#content'); content.scrollTop = 0;
   const host = el('<div class="page"></div>'); content.replaceChildren(host);
@@ -242,15 +241,16 @@ const TYPE_ICON = { work_order: 'orders', quotation: 'quote', receipt: 'receipt-
 const PGROUPS = ['recent', 'pages', 'actions', 'documents', 'customers', 'suppliers', 'employees', 'products'];
 const GROUP_OF = { customer: 'customers', supplier: 'suppliers', employee: 'employees', product: 'products' };
 const RECENT_KEY = () => 'palette.recent.' + ((S.user && S.user.id) || 0);
-export function openPalette() {
-  if (document.querySelector('.palette')) return;
-  const ov = el(html`<div class="overlay" role="dialog" aria-modal="true" aria-label="${t('common.search')}"><div class="palette"><div class="ibox"><span class="adorn">${raw(ic('search'))}</span><input placeholder="${t('palette.placeholder')}" aria-label="${t('common.search')}" role="combobox" aria-expanded="true" aria-controls="pal-res" aria-autocomplete="list"><span class="adorn"><span class="kbd">Esc</span></span></div><div class="res" id="pal-res" role="listbox"></div><div class="foot">${t('palette.hint')}</div></div></div>`);
-  document.body.append(ov);
-  const inp = $('input', ov), res = $('.res', ov);
+export function focusTopSearch() { const i = document.querySelector('.search-in'); if (i) { i.focus(); i.select(); } }
+export const openPalette = focusTopSearch; // Ctrl+K now focuses the real inline search
+function closeTopSearch() { const r = document.querySelector('.search-res'); if (r) r.hidden = true; document.querySelector('.search-in')?.setAttribute('aria-expanded', 'false'); }
+/** Real inline topbar search: type in place, live grouped results under the field. */
+function wireTopSearch(app) {
+  const box = $('[data-search]', app); if (!box) return;
+  const inp = $('.search-in', box), res = $('.search-res', box);
   let items = [], sel = 0, seq = 0;
-  const close = () => { ov.classList.add('closing'); setTimeout(() => ov.remove(), 150); };
   const remember = it => { if (!it.rid) return; const r = prefs.get(RECENT_KEY(), []).filter(x => x.rid !== it.rid); r.unshift({ rid: it.rid, icon: it.icon, label: it.label, sub: it.sub || '', route: it.route }); prefs.set(RECENT_KEY(), r.slice(0, 6)); };
-  const runIt = it => { close(); remember(it); it.run(); };
+  const runIt = it => { if (!it) return; remember(it); inp.value = ''; closeTopSearch(); inp.blur(); it.run(); };
   const docItem = h => ({ rid: h.type + ':' + h.id, icon: TYPE_ICON[h.type] || 'file', label: [h.number, h.title].filter(Boolean).join(' · '), sub: `${t('doctypes.' + h.type)}${h.sub && h.type !== 'invoice' ? ' — ' + h.sub : ''}`, route: `${DOC_ROUTE[h.type]}/${h.id}`, group: GROUP_OF[h.type] || 'documents' });
   const cmdItems = () => COMMANDS().map(c => ({ ...c, rid: c.route ? 'route:' + c.route : null, group: c.group }));
   const rank = (list, q) => list.map(it => { const a = score(it.label, q); const b = it.kw ? score(it.kw, q) : { score: 0 }; const c = it.sub ? score(it.sub, q) : { score: 0 };
@@ -258,36 +258,38 @@ export function openPalette() {
   const draw = groups => {
     items = groups.flatMap(g => g.items); sel = Math.min(sel, Math.max(0, items.length - 1)); let i = 0;
     res.innerHTML = groups.map(g => `<div class="grp" role="presentation">${esc(t('palette.g_' + g.id))}</div>` + g.items.map(it => { const k = i++;
-      return `<div class="it ${k === sel ? 'on' : ''}" data-i="${k}" role="option" id="pal-${k}" aria-selected="${k === sel}"><span class="pi">${ic(it.icon || 'file', 'sm')}</span><div class="grow"><b class="ellipsis" style="display:block">${it.hl ? hiLite(it.label, it.hl) : esc(it.label)}</b>${it.sub ? `<small class="ellipsis">${esc(it.sub)}</small>` : ''}</div>${it.group === 'recent' ? ic('clock', 'sm') : ''}</div>`; }).join('')).join('')
+      return `<div class="it ${k === sel ? 'on' : ''}" data-i="${k}" role="option" id="ts-${k}" aria-selected="${k === sel}"><span class="pi">${ic(it.icon || 'file', 'sm')}</span><div class="grow"><b class="ellipsis" style="display:block">${it.hl ? hiLite(it.label, it.hl) : esc(it.label)}</b>${it.sub ? `<small class="ellipsis">${esc(it.sub)}</small>` : ''}</div>${it.group === 'recent' ? ic('clock', 'sm') : ''}</div>`; }).join('')).join('')
       || `<div class="empty small">${esc(t('common.no_results'))}</div>`;
-    inp.setAttribute('aria-activedescendant', items.length ? 'pal-' + sel : '');
+    res.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    inp.setAttribute('aria-activedescendant', items.length ? 'ts-' + sel : '');
   };
   const update = debounce(async () => {
     const my = ++seq; const q = inp.value.trim();
-    if (!q) { // recent first, then pages and actions
+    if (document.activeElement !== inp) return;
+    if (!q) {
       const recent = prefs.get(RECENT_KEY(), []).map(r => ({ ...r, group: 'recent', run: () => go(r.route) }));
       const cmds = cmdItems();
       return draw([{ id: 'recent', items: recent }, { id: 'pages', items: cmds.filter(c => c.group === 'pages').slice(0, 8) }, { id: 'actions', items: cmds.filter(c => c.group === 'actions').slice(0, 6) }].filter(g => g.items.length));
     }
     let hits = []; try { hits = await call('search.query', { q }); } catch (_) { /* */ } if (my !== seq) return;
-    const all = rank([...cmdItems(), ...hits.map(h => ({ ...docItem(h), run: () => go(docItem(h).route) }))], q);
+    const all = rank([...cmdItems(), ...hits.map(h => { const d = docItem(h); return { ...d, run: () => go(d.route) }; })], q);
     const groups = PGROUPS.slice(1).map(id => ({ id, items: all.filter(x => x.group === id).sort((a, b) => b.s - a.s).slice(0, id === 'documents' ? 8 : 5) })).filter(g => g.items.length);
     groups.sort((a, b) => b.items[0].s - a.items[0].s); sel = 0; draw(groups);
   }, 90);
+  inp.addEventListener('focus', () => { sel = 0; update(); });
   inp.addEventListener('input', () => { sel = 0; update(); });
   inp.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { sel = items.length ? (sel + 1) % items.length : 0; e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { sel = items.length ? (sel - 1 + items.length) % items.length : 0; e.preventDefault(); }
-    else if (e.key === 'Home' && e.ctrlKey) { sel = 0; e.preventDefault(); } else if (e.key === 'End' && e.ctrlKey) { sel = items.length - 1; e.preventDefault(); }
-    else if (e.key === 'Enter') { const it = items[sel]; if (it) runIt(it); return; }
-    else if (e.key === 'Escape') { close(); return; } else return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (res.hidden) return update(); sel = items.length ? (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length : 0; }
+    else if (e.key === 'Enter') { e.preventDefault(); return runIt(items[sel]); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = ''; closeTopSearch(); return inp.blur(); }
+    else return;
     $$('.it', res).forEach(x => { const on = +x.dataset.i === sel; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
-    inp.setAttribute('aria-activedescendant', 'pal-' + sel); const on = $('.it.on', res); if (on) on.scrollIntoView({ block: 'nearest' });
+    inp.setAttribute('aria-activedescendant', 'ts-' + sel); $('.it.on', res)?.scrollIntoView({ block: 'nearest' });
   });
-  res.addEventListener('mousemove', e => { const x = e.target.closest('.it'); if (x && +x.dataset.i !== sel) { sel = +x.dataset.i; $$('.it', res).forEach(y => y.classList.toggle('on', y === x)); } });
+  res.addEventListener('mousemove', e => { const x = e.target.closest('.it'); if (x && +x.dataset.i !== sel) { sel = +x.dataset.i; $$('.it', res).forEach(y => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-selected', String(on)); }); } });
+  res.addEventListener('mousedown', e => e.preventDefault()); // keep focus so click lands
   res.addEventListener('click', e => { const x = e.target.closest('.it'); if (x) runIt(items[+x.dataset.i]); });
-  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
-  update(); inp.focus();
+  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) setTimeout(closeTopSearch, 120); });
 }
 
 function shortcutsHelp() {
@@ -302,7 +304,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (document.querySelector('.menu')) return; if (closeTop()) e.preventDefault(); return; }
   if (e.key === 'F1') { e.preventDefault(); shortcutsHelp(); return; }
   if (!mod) return;
-  if (k === 'k') { e.preventDefault(); openPalette(); }
+  if (k === 'k') { e.preventDefault(); focusTopSearch(); }
   else if (k === 'n') { e.preventDefault(); if (topOverlay()) return; const p = current && current.page; if (p && p.onNew) p.onNew(); else if (current && current.nav && current.nav.newRoute && can(current.nav.mod, 'create')) go(current.nav.newRoute); }
   else if (k === 'p') { e.preventDefault(); const p = current && current.page; if (p && p.onPrint) p.onPrint(); }
   else if (k === 's') { e.preventDefault(); const p = current && current.page; if (p && p.onSave) p.onSave(); }

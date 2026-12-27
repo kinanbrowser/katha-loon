@@ -10,9 +10,9 @@ import { rangeField } from '../lib/kit.js';
 export const readPeriod = (node, per) => { const w = node.closest('[data-period]'); if (!w) return false; for (const k of ['from', 'to']) { const i = w.querySelector(`[name=${k}]`); if (i) per[k] = i.value; } return true; };
 import { fmtMoney, dateTime, dateTimeShort, greg, todayISO, monthStart, addDays } from '../lib/fmt.js';
 
-export function pageHead({ crumbs = [], title, no, status, actions = '' }) {
+export function pageHead({ crumbs = [], title, no, status, actions = '', titleCls = '' }) {
   return html`<div class="page-h"><div>${crumbs.length ? html`<div class="crumb">${crumbs.map((c, i) => html`${i ? raw(ic('chev-right', 'sm')) : ''}${c.href ? html`<a href="#${c.href}">${c.label}</a>` : html`<span>${c.label}</span>`}`)}</div>` : ''}
-  <h1>${title}${no ? html`<span class="no mono">${no}</span>` : ''}${status || ''}</h1></div><div class="actions">${actions}</div></div>`;
+  <h1 class="${titleCls}">${title}${no ? html`<span class="no mono">${no}</span>` : ''}${status || ''}</h1></div><div class="actions">${actions}</div></div>`;
 }
 
 export function journalCard(entries) {

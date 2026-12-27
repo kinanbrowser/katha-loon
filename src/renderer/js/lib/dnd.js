@@ -58,10 +58,20 @@ export function sortable(lists, opts) {
     const siblings = [...c.querySelectorAll(`:scope > ${itemSel}`)].filter(n => n !== drag.node);
     let before = null;
     if (opts.grid) {
-      const hit = siblings.findIndex(s => { const r = s.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-      if (hit < 0) return;
-      const r = siblings[hit].getBoundingClientRect(); const startHalf = isRtl() ? e.clientX > r.left + r.width / 2 : e.clientX < r.left + r.width / 2;
-      before = startHalf ? siblings[hit] : siblings[hit + 1] || null;
+      if (!siblings.length) before = null;
+      else {
+        const rects = siblings.map(s => s.getBoundingClientRect());
+        const last = rects[rects.length - 1];
+        if (e.clientY > last.bottom + 24) before = null; // below the grid: drop at the end
+        else {
+          let hit = 0, best = Infinity;
+          rects.forEach((r, i) => { const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = dx * dx + dy * dy * 2.25; if (d < best) { best = d; hit = i; } });
+          const r = rects[hit];
+          if (e.clientY < r.top + r.height * 0.3) before = siblings[hit];
+          else if (e.clientY > r.bottom - r.height * 0.3) before = siblings[hit + 1] || null;
+          else { const startHalf = isRtl() ? e.clientX > r.left + r.width / 2 : e.clientX < r.left + r.width / 2; before = startHalf ? siblings[hit] : siblings[hit + 1] || null; }
+        }
+      }
     } else for (const s of siblings) { const r = s.getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { before = s; break; } }
     if ((before && drag.ph.nextElementSibling === before && drag.ph.parentElement === c) || (!before && drag.ph.parentElement === c && !drag.ph.nextElementSibling)) return;
     flip(c, itemSel, () => { if (before) c.insertBefore(drag.ph, before); else c.append(drag.ph); });

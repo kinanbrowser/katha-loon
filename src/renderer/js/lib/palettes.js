@@ -42,7 +42,8 @@ export const PALETTES = [
  },
  {
   "value": "whatsapp",
-  "name": "WhatsApp",
+  "name_ar": "زمردي",
+   "name_en": "Emerald",
   "preview": {
    "light": {
     "bg": "oklch(0.9605 0.0046 258.3248)",
@@ -78,7 +79,8 @@ export const PALETTES = [
  },
  {
   "value": "claude",
-  "name": "Claude",
+  "name_ar": "طيني",
+   "name_en": "Clay",
   "preview": {
    "light": {
     "bg": "oklch(0.9818 0.0054 95.0986)",
@@ -114,7 +116,8 @@ export const PALETTES = [
  },
  {
   "value": "vercel",
-  "name": "Vercel",
+  "name_ar": "أحادي",
+   "name_en": "Mono",
   "preview": {
    "light": {
     "bg": "oklch(0.99 0 0)",
@@ -151,3 +154,6 @@ export const PALETTES = [
 ];
 export const PALETTE_VALUES = PALETTES.map(p => p.value);
 export const isPalette = v => PALETTE_VALUES.includes(v);
+
+/** Display name only; internal palette ids stay stable for stored prefs. */
+export const paletteName = (x, lang) => (lang === 'en' ? x.name_en : x.name_ar) || null;

@@ -174,6 +174,7 @@ function wireDate(w) {
   const commit = () => { const v = parseDate(vis.value); if (v === null) { w.classList.add('has-error'); return; } if ((w.dataset.min && v && v < w.dataset.min) || (w.dataset.max && v && v > w.dataset.max)) { w.classList.add('has-error'); return; } setHidden(hid, v || ''); sync(); };
   vis.addEventListener('blur', commit);
   vis.addEventListener('dblclick', open);
+  w.addEventListener('mousedown', e => { if (!e.target.closest('input,button') && !vis.disabled) { e.preventDefault(); openPop && openPop.anchor === w ? closePop() : open(); } });
   hid.addEventListener('dp:set', sync);
 }
 function wireRange(w) {
@@ -183,7 +184,9 @@ function wireRange(w) {
   const open = () => { calendar(w, { range: [hs[0].value, hs[1].value], presets: true, onRange: (a, b) => { const ch = hs[0].value !== a || hs[1].value !== b; hs[0].value = a; hs[1].value = b; sync(); if (ch) hs.forEach(h => { if (h.isConnected) h.dispatchEvent(new Event('change', { bubbles: true })); }); } }); w.classList.add('open'); openPop.onClose = () => w.classList.remove('open'); };
   hs.forEach(h => h.addEventListener('dp:set', sync)); // setDate() on a range end
   $('.dp-btn', w).addEventListener('click', () => (openPop && openPop.anchor === w ? closePop() : open()));
+  w.addEventListener('mousedown', e => { if (!e.target.closest('input,button')) { e.preventDefault(); openPop && openPop.anchor === w ? closePop() : open(); } });
   ins.forEach((v, i) => {
+    v.addEventListener('dblclick', open);
     v.addEventListener('focus', () => v.select());
     v.addEventListener('blur', () => { const d = parseDate(v.value); if (d === null) { v.closest('.dr').classList.add('has-error'); return; } w.classList.remove('has-error'); setHidden(hs[i], d || ''); sync(); });
     v.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } if (e.key === 'Enter') v.blur(); });
@@ -200,7 +203,7 @@ export function setDate(root, name, v) { const h = root.querySelector(`input[typ
 export function comboField(name, value, { options = [], label = '', placeholder, disabled, attrs = '', clearable = true } = {}) {
   const cur = options.find(o => String(o.value) === String(value ?? ''));
   const opts = options.map(o => ({ value: String(o.value), label: String(o.label ?? ''), ...(o.sub ? { sub: String(o.sub) } : {}) }));
-  return html`<div class="cb ibox${disabled ? ' is-disabled' : ''}" data-cb="${name}" data-opts="${JSON.stringify(opts)}" ${raw(attrs)}>
+  return html`<div class="cb ibox${disabled ? ' is-disabled' : ''}${value || label ? ' has-value' : ''}" data-cb="${name}" data-opts="${JSON.stringify(opts)}" ${raw(attrs)}>
     <input class="cb-in" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="${placeholder || t('common.select')}" value="${cur ? cur.label : label}" ${disabled ? raw('disabled') : ''}>
     <input type="hidden" name="${name}" value="${value ?? ''}">
     ${clearable ? html`<button type="button" class="cb-x" tabindex="-1" aria-label="${t('common.clear')}">${raw(ic('x', 'sm'))}</button>` : ''}
@@ -215,7 +218,7 @@ export function setCombo(root, name, { options, loader, onPick, create } = {}) {
   wireCombo(w);
   const hid = $('input[type=hidden]', w); const cur = (st.options || []).find(o => String(o.value) === hid.value); if (cur) $('.cb-in', w).value = cur.label;
 }
-export function comboValue(root, name, value, label) { const w = root.querySelector(`[data-cb="${name}"]`); if (!w) return; $('input[type=hidden]', w).value = value ?? ''; $('.cb-in', w).value = label ?? ''; }
+export function comboValue(root, name, value, label) { const w = root.querySelector(`[data-cb="${name}"]`); if (!w) return; $('input[type=hidden]', w).value = value ?? ''; $('.cb-in', w).value = label ?? ''; w.classList.toggle('has-value', !!(value || label)); }
 function wireCombo(w) {
   if (w._wired) return; w._wired = true;
   const inp = $('.cb-in', w), hid = $('input[type=hidden]', w); let list = [], sel = 0, pop = null, seq = 0, stopF = null;
@@ -243,7 +246,7 @@ function wireCombo(w) {
     else if (q) { const nq = norm(q); opts = opts.filter(o => norm(o.label + ' ' + (o.sub || '') + ' ' + (o.meta || '')).includes(nq)); }
     list = opts.slice(0, 80); sel = Math.max(0, list.findIndex(o => String(o.value) === hid.value)); render();
   };
-  const choose = i => { const o = list[i]; if (!o) return; typed = false; hid.value = o.value; inp.value = o.label; close(); hid.dispatchEvent(new Event('change', { bubbles: true })); hid.dispatchEvent(new Event('input', { bubbles: true })); st().onPick && st().onPick(o); };
+  const choose = i => { const o = list[i]; if (!o) return; typed = false; hid.value = o.value; inp.value = o.label; w.classList.add('has-value'); close(); hid.dispatchEvent(new Event('change', { bubbles: true })); hid.dispatchEvent(new Event('input', { bubbles: true })); st().onPick && st().onPick(o); };
   const open = () => { typed = false; prev = { value: hid.value, label: inp.value }; refresh(); };
   inp.addEventListener('focus', () => { inp.select(); fresh = true; open(); });
   inp.addEventListener('mouseup', e => { if (fresh) { e.preventDefault(); fresh = false; } }); // keep the select-all from focus
@@ -256,9 +259,12 @@ function wireCombo(w) {
     else if (e.key === 'Escape') { if (pop) { e.preventDefault(); e.stopPropagation(); if (prev) { hid.value = prev.value; inp.value = prev.label; } typed = false; close(); inp.select(); } }
     else if (e.key === 'Tab') { if (pop && typed && inp.value && list[sel]) choose(sel); close(); }
   });
-  inp.addEventListener('blur', () => setTimeout(() => { close(); const cur = (st().options || list).find(o => String(o.value) === hid.value); if (!inp.value) { if (hid.value) { hid.value = ''; hid.dispatchEvent(new Event('change', { bubbles: true })); } } else if (cur) inp.value = cur.label; }, 120));
-  $('.cb-x', w)?.addEventListener('click', () => { inp.value = ''; hid.value = ''; hid.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); });
-  $('.cb-car', w)?.addEventListener('mousedown', e => { e.preventDefault(); if (pop) close(); else { inp.focus(); } });
+  inp.addEventListener('blur', () => setTimeout(() => { close(); const cur = (st().options || list).find(o => String(o.value) === hid.value); if (!inp.value) { w.classList.remove('has-value'); if (hid.value) { hid.value = ''; hid.dispatchEvent(new Event('change', { bubbles: true })); } } else if (cur) inp.value = cur.label; }, 120));
+  $('.cb-x', w)?.addEventListener('click', () => { inp.value = ''; hid.value = ''; w.classList.remove('has-value'); hid.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); });
+  // Caret click toggles immediately. When the input is already focused (e.g. right after picking an
+  // option) focus() is a no-op and fires no focus event, so open directly — otherwise the menu only
+  // appeared after clicking outside and back in.
+  $('.cb-car', w)?.addEventListener('mousedown', e => { e.preventDefault(); if (pop) close(); else if (document.activeElement === inp) { fresh = true; inp.select(); open(); } else inp.focus(); });
 }
 
 // ======================================================================= amounts, toggles, tooltips
