@@ -57,7 +57,8 @@
     "logout": "Sign out",
     "profile": "Profile",
     "shortcuts": "Keyboard shortcuts",
-    "user_settings": "User settings"
+    "user_settings": "User settings",
+    "cloud": "Sync status"
   },
   "roles": {
     "admin": "Administrator",
@@ -790,7 +791,9 @@
     "upload": "Upload",
     "avatar_note": "Recommended size 1:1, up to 10MB",
     "perms_details": "Permission details",
-    "pw_mismatch": "Passwords do not match"
+    "pw_mismatch": "Passwords do not match",
+    "cloud": "Cloud sync",
+    "g_cloud": "Sync"
   },
   "perm": {
     "view": "View",
@@ -923,7 +926,12 @@
     "ZATCA_NOT_ONBOARDED": "Finish ZATCA onboarding first",
     "ZATCA_COMPLIANCE_PENDING": "Pass the compliance checks first",
     "BAD_IBAN": "Invalid IBAN (SA + 22 digits)",
-    "BAD_CR_NO": "Commercial registration must be 10 digits"
+    "BAD_CR_NO": "Commercial registration must be 10 digits",
+    "CLOUD_OFFLINE": "No connection to the main device. You can read and print from the local mirror; writing is paused.",
+    "CLOUD_QUEUED": "The main device is offline. The operation is queued and will apply in order when it returns.",
+    "CONFLICT": "This record was changed on another device. Refresh and retry.",
+    "LOCAL_ONLY": "This operation runs on the main device only.",
+    "SETUP_ON_MAIN": "First setup happens on the main device."
   },
   "fields": {
     "name": "Name",
@@ -1829,7 +1837,7 @@
     "f_payment_terms": "Payment terms (days)"
   },
   "grid": {
-"rows_per_page": "Rows per page",
+    "rows_per_page": "Rows per page",
     "page_of": "Page {x} of {y}",
     "first": "First",
     "prev": "Previous",
@@ -1902,5 +1910,29 @@
   "err": {
     "BAD_EMAIL": "Invalid email format",
     "BAD_PHONE": "Invalid phone format"
+  },
+  "cloud": {
+    "title": "Device sync",
+    "note": "The main device hosts the database. Other devices connect to it directly or via the cloud hub, each keeping an encrypted mirror. If the main device is offline, reads use the mirror and writes queue until it returns.",
+    "role": "This device role",
+    "role_off": "No sync",
+    "role_main": "Main device (database lives here)",
+    "role_client": "Client device (connects to main)",
+    "hub_url": "Cloud hub URL",
+    "main_url": "Main device direct URL (optional)",
+    "port": "Server port on main",
+    "device": "This device name",
+    "pairing": "Pairing data",
+    "sync_key": "Sync key (enter on client devices)",
+    "pairing_secret": "First hub pairing secret",
+    "paired": "Paired client devices (id:publicKey, one per line)",
+    "status": "Status",
+    "online": "Online",
+    "offline": "Offline",
+    "seq": "Last sync sequence",
+    "test": "Test connection",
+    "sync_now": "Sync now",
+    "saved_restart": "Saved. Restart may be needed to start the server.",
+    "show_key": "Show pairing key"
   }
 }

@@ -30,6 +30,7 @@ const GROUPS = [
   ['g_zatca', [['zatca', 'zatca', 'zatca']]],
   ['g_print', [['printing', 'printer', 'settings']]],
   ['g_users', [['users', 'users', 'users'], ['roles', 'shield-user', 'users']]],
+  ['g_cloud', [['cloud', 'database', 'settings']]],
   ['g_data', [['backup', 'database', 'settings'], ['import', 'upload', 'settings'], ['audit', 'clock', 'users'], ['integrity', 'check-circle', 'reports'], ['about', 'info', 'settings']]],
 ];
 const SECTIONS = [...USER_GROUPS, ...GROUPS].flatMap(([, it]) => it).filter(([k]) => !k.startsWith('/'));

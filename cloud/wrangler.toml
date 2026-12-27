@@ -1,0 +1,13 @@
+name = "ktha-loon-hub"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+# Set the first-pairing secret (never commit it):  wrangler secret put HUB_PAIRING_SECRET

@@ -115,11 +115,37 @@ app.whenReady().then(async () => {
   setInterval(zatcaKick, 2 * 60 * 1000);
   const pr = printer.create({ getCore: () => core, tmpDir: path.join(dataDir(), 'print-tmp'), fontDir: path.join(RENDERER, 'fonts'), getWindow: () => win });
   const api = build({ get core() { return core; }, state, version: APP_VERSION, dataDir: dataDir(), dialogs, backups, print: pr, files, zatcaKick });
-  const allowed = new Set(api.methods);
+  // ---- sync: main device hosts the DB; clients connect directly (LAN/tunnel) or via cloud hub ----
+  let queue = Promise.resolve();
+  const enqueue = fn => { const r = queue.then(fn, fn); queue = r.catch(() => {}); return r; };
+  const syncClient = require('./sync-client').createSyncClient({ dataDir: dataDir(), secrets, getCore: () => core });
+  const syncServer = require('./sync-server').createSyncServer({ core, api, state, version: APP_VERSION, enqueue });
+  let mainAgent = null;
+  const startSync = async () => {
+    const st = syncClient.status();
+    if (st.role === 'main') {
+      syncClient.ensureSyncKey();
+      try { await syncServer.listen(st.port); } catch (e) { console.error('sync server', e.message); }
+      mainAgent = require('./sync-main-agent').createMainAgent({ core, syncServer, cfg: syncClient.mainCfg(), httpJson: syncClient.httpJson });
+      mainAgent.tick();
+    }
+    if (st.role === 'client') { syncClient.pullFromHub(); syncClient.pullMirror(); }
+  };
+  startSync();
+  setInterval(() => { if (mainAgent) mainAgent.tick(); syncClient.pullFromHub(); syncClient.pullMirror(); }, 15000);
+  const cloudMethods = {
+    'cloud.status': async () => ({ ok: true, data: { ...syncClient.status(), agent: mainAgent ? mainAgent.status() : null, seq: syncServer.seq() } }),
+    'cloud.configure': async arg => { const st = syncClient.configure(arg || {}); await startSync(); return { ok: true, data: st }; },
+    'cloud.test': async arg => ({ ok: true, data: await syncClient.test(arg && arg.url) }),
+    'cloud.syncNow': async () => { if (mainAgent) await mainAgent.tick(); const r = await syncClient.pullFromHub(true); return { ok: true, data: r }; },
+    'cloud.pairing': async () => ({ ok: true, data: { device: syncClient.status().device, devicePub: syncClient.status().devicePub, syncKey: syncClient.status().role === 'main' ? syncClient.ensureSyncKey() : null } }),
+  };
+  const allowed = new Set([...api.methods, ...Object.keys(cloudMethods)]);
   ipcMain.handle('api', (e, method, arg) => {
     if (!win || e.sender !== win.webContents || !String(e.senderFrame && e.senderFrame.url).startsWith('app://adshop/')) return { ok: false, error: { code: 'FORBIDDEN' } };
     if (typeof method !== 'string' || !allowed.has(method)) return { ok: false, error: { code: 'BAD_METHOD' } };
-    return api.call(method, arg);
+    if (cloudMethods[method]) return cloudMethods[method](arg);
+    return syncClient.call(method, arg, (m, a) => enqueue(async () => { const r = await api.call(m, a); if (syncClient.status().role === 'main') syncServer.recordLocal(m, a, r); return r; }));
   });
   ipcMain.on('win', (e, action) => {
     if (!win || e.sender !== win.webContents) return;

@@ -100,6 +100,7 @@ function renderShell() {
       <span class="grow"></span>
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
       <div class="top-actions">
+      <span class="cloud-dot hidden" data-cloud-dot data-tip="${t('top.cloud')}" aria-label="${t('top.cloud')}"></span>
       <button class="btn btn-icon notify-btn" data-act="notify" data-tip="${t('notify.title')}" aria-label="${t('notify.title')}" aria-haspopup="dialog">${raw(ic('bell', 'sm'))}<span class="notify-badge hidden" data-notify-badge></span></button>
       ${can('settings', 'edit') ? raw(relayHtml()) : ''}
       <button class="btn btn-icon lang-btn" data-act="lang" data-tip="${t('top.lang')}" aria-label="${t('top.lang')}">${L === 'ar' ? 'EN' : 'ع'}</button>
@@ -117,6 +118,7 @@ function renderShell() {
   wireSateen($('#content', app));
   wirePour($('#content', app));
   refreshBadges(); refreshNotifications(go);
+  call('cloud.status').then(st => { const d = $('[data-cloud-dot]', app); if (d && st.role !== 'off') { d.classList.remove('hidden'); d.classList.toggle('on', !!st.online); d.setAttribute('data-tip', t('top.cloud') + ': ' + (st.online ? t('cloud.online') : t('cloud.offline'))); } }).catch(() => {});
   route();
 }
 

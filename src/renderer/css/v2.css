@@ -804,3 +804,5 @@ select.input.select{appearance:none;padding-inline-end:calc(var(--s8) + var(--s0
 .np-dot{flex:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--accent)}
 .np-act{display:inline-block;margin-top:4px;padding:2px 8px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--fs-xs);color:var(--text-2)}
 .np-it.unread b{font-weight:700}
+.cloud-dot{width:9px;height:9px;border-radius:50%;background:var(--danger);align-self:center;flex:none}
+.cloud-dot.on{background:var(--success,#2e9e5b)}
