@@ -1,0 +1,38 @@
+# KTHA LOON cloud app — Render free web service (Blueprint)
+# Place this file at the REPO ROOT (or point Render's Blueprint path to
+# cloud-app/render.yaml). The repo must contain BOTH cloud-app/ and app/
+# (server runs the original core from ../app/src).
+# Free plan: spins down after ~15 min idle, ~1 min wake. Disk is EPHEMERAL:
+# local DB/backups are lost on redeploy/restart — durable saving is the
+# encrypted snapshots to Supabase Storage + the Cloudflare hub, not this disk.
+services:
+  - type: web
+    name: ktha-loon-cloud
+    runtime: node
+    plan: free
+    rootDir: cloud-app
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      # PORT is injected by Render — do not set it.
+      - key: KTHA_APP_DIR
+        value: ../app
+      - key: HUB_URL
+        value: https://ktha-loon-hub.kthaloooon.workers.dev
+      - key: SUPABASE_URL
+        value: https://edrlhoqwoxtzugglsxgp.supabase.co
+      - key: SUPABASE_SNAPSHOT_BUCKET
+        value: katha-loon-snapshots
+      # Secrets: fill in Render dashboard only, never in this file.
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # CHROME_PATH: leave unset on Render free (no Chromium) — browser
+      # print dialog works; server-side PDF preview needs Chromium.

@@ -1,0 +1,76 @@
+/* ===== AdShop design tokens (shared by light & dark; identical structure) ===== */
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Regular.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Medium.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-SemiBold.woff2") format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Bold.woff2") format("woff2");font-weight:700;font-display:block}
+
+:root{
+  /* shape / space / motion (shared by both themes) */
+  /* ONE radius scale per theme (base --radius in palettes.css: emerald 16, clay 8, mono 6, default 14).
+   Roles: control=buttons/inputs, item=menu/list/nav rows (concentric inside window), card, window=modal/drawer/popover, chip. */
+  --radius:14px; --r-2xs:max(2px,calc(var(--radius) - 12px)); --r-xs:max(2px,calc(var(--radius) - 8px)); --r-sm:max(3px,calc(var(--radius) - 4px)); --r-md:max(4px,calc(var(--radius) - 2px)); --r-lg:var(--radius); --r-xl:calc(var(--radius) + 4px);
+  --r-control:var(--r-lg); --r-item:max(2px,calc(var(--r-lg) - 4px)); --r-card:var(--r-xl); --r-window:var(--r-xl); --r-chip:var(--r-lg); --r-pill:var(--r-lg); --r-round:50%;
+  /* sizes */ --ic-sm:16px; --ic-md:20px; --ic-lg:24px; --control-h-sm:32px; --control-h-lg:48px;
+  --s05:2px; --s1:4px; --s15:6px; --s2:8px; --s25:10px; --s3:12px; --s35:14px; --s4:16px; --s5:20px; --s6:24px; --s7:28px; --s8:32px; --s9:36px; --s12:48px; --s14:56px; --s16:64px; --s18:72px;
+  --fs-3xs:10px; --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-lgx:18px; --fs-3xl:30px; --fs-4xl:34px; --ring-w:3px; --focus-danger:0 0 0 var(--ring-w) color-mix(in oklch,var(--danger) 20%,transparent); --ring-soft:0 0 0 var(--ring-w) var(--accent-soft);
+  --ease:cubic-bezier(.4,0,.2,1); --ease-out:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.7,0,.84,0); --ease-spring:cubic-bezier(.22,1,.36,1); /* no overshoot (was elastic) */
+  --dur:150ms; --dur-fast:100ms; --dur-slow:200ms; --dur-page:220ms;
+  --icon-stroke:1.75;
+  --sidebar-w:264px; --sidebar-w-collapsed:76px; --topbar-h:64px; --control-h:32px; --control-h-sm:28px; --control-h-lg:36px; --item-h:32px; --menu-item-h:32px;
+  --font:"Cairo","Segoe UI",system-ui,sans-serif;
+
+  /* LIGHT — brand "Ktha Loon": ink (near-black) primary; CMYK only as small accents */
+  --cmyk-c:#52AFE6; --cmyk-m:#EB038D; --cmyk-y:#F5F012; --cmyk-k:#11100D;
+  --bg:#F5F5F4; --surface:#FFFFFF; --surface-2:#F2F2F1; --surface-3:#E8E8E6;
+  --border:#E2E2DF; --border-strong:#C9C9C5;
+  --text:#11100D; --text-2:#4A4A46; --text-3:#696964;
+  --accent:#11100D; --accent-hover:#2C2B28; --accent-soft:#ECECEA; --accent-fg:#FFFFFF; --accent-text:#11100D;
+  --secondary:#F2F2F1; --secondary-fg:#11100D; --popover:#FFFFFF; --popover-fg:#11100D; --danger-fg:#FFFFFF; --ring:#11100D;
+  --sidebar-bg:#FFFFFF; --sidebar-fg:#11100D; --sidebar-primary:#11100D; --sidebar-primary-fg:#FFFFFF; --sidebar-accent:#ECECEA; --sidebar-accent-fg:#11100D; --sidebar-border:#E2E2DF; --sidebar-ring:#11100D;
+  --hint:var(--cmyk-c);
+  --success:#15803D; --success-soft:#E3F4E8;
+  --warning:#A15C07; --warning-soft:#FBF0DC;
+  --danger:#B42318; --danger-soft:#FCE8E6;
+  --info:#0B6AA2; --info-soft:#E3F1FA;
+  --neutral-soft:#EFEFED;
+  --chart-a:#1F9BDF; --chart-b:#E6007E; --chart-c:#D8CB00; --chart-d:#11100D; --chart-e:#52AFE6;
+  --brand-panel:#11100D; --brand-panel-2:#000000; --brand-tile:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(17,16,13,.06), 0 1px 1px rgba(17,16,13,.04);
+  --shadow-2:0 8px 24px -8px rgba(17,16,13,.14), 0 2px 6px rgba(17,16,13,.05);
+  --shadow-3:0 18px 48px -12px rgba(17,16,13,.24), 0 4px 12px rgba(17,16,13,.08);
+  --focus:0 0 0 var(--ring-w) color-mix(in oklch,var(--ring) 50%,transparent); --scrim:rgba(10,10,9,.42);
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --focus-danger:0 0 0 var(--ring-w) color-mix(in oklch,var(--danger) 40%,transparent);
+  --bg:#0B0B0A; --surface:#141413; --surface-2:#1B1B19; --surface-3:#242422;
+  --border:#2B2B28; --border-strong:#3B3B37;
+  --text:#F2F2F0; --text-2:#B4B4AE; --text-3:#94948E;
+  --accent:#F2F2F0; --accent-hover:#FFFFFF; --accent-soft:#272725; --accent-fg:#11100D; --accent-text:#F2F2F0;
+  --secondary:#242422; --secondary-fg:#F2F2F0; --popover:#1B1B19; --popover-fg:#F2F2F0; --danger-fg:#2A0B08; --ring:#F2F2F0;
+  --sidebar-bg:#141413; --sidebar-fg:#F2F2F0; --sidebar-primary:#F2F2F0; --sidebar-primary-fg:#11100D; --sidebar-accent:#272725; --sidebar-accent-fg:#F2F2F0; --sidebar-border:#2B2B28; --sidebar-ring:#F2F2F0;
+  --success:#4CC38A; --success-soft:#11291E;
+  --warning:#E2A84B; --warning-soft:#2E2312;
+  --danger:#F07A6E; --danger-soft:#331614;
+  --info:#6CC0F0; --info-soft:#10222F;
+  --neutral-soft:#20201E;
+  --chart-a:#52AFE6; --chart-b:#FF3FA8; --chart-c:#F5F012; --chart-d:#F2F2F0; --chart-e:#EB038D;
+  --brand-panel:#000000; --brand-panel-2:#141413; --brand-tile:#1B1B19;
+  --shadow-1:0 1px 2px rgba(0,0,0,.35);
+  --shadow-2:0 10px 28px -10px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --shadow-3:0 20px 52px -12px rgba(0,0,0,.7), 0 4px 12px rgba(0,0,0,.35);
+  --focus:0 0 0 var(--ring-w) color-mix(in oklch,var(--ring) 50%,transparent); --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);font-size:var(--fs-md);line-height:1.55;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+svg.i{width:var(--ic-md);height:var(--ic-md);flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:var(--ic-sm);height:var(--ic-sm)} svg.i.lg{width:var(--ic-lg);height:var(--ic-lg)}
+
+@media (prefers-reduced-motion: reduce){:root{--dur:0ms;--dur-fast:0ms;--dur-slow:0ms;--dur-page:0ms}*,*::before,*::after{animation-duration:0ms!important;transition-duration:0ms!important}}
+:root[data-motion="off"]{--dur:0ms;--dur-fast:0ms;--dur-slow:0ms;--dur-page:0ms}
+:root[data-motion="off"] *{animation-duration:0ms!important}

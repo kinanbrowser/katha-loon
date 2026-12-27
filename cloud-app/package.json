@@ -1,0 +1,11 @@
+{
+  "name": "katha-loon-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KTHA LOON cloud app (local stage): exact renderer + original core/API over HTTP",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js",
+    "schema": "node supabase/generate-schema.js"
+  }
+}
