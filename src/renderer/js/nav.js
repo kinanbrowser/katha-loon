@@ -29,7 +29,11 @@ export const NAV = [
     { id: 'advances', icon: 'advance', route: '/advances', mod: 'advances', badge: 'advances', newRoute: '/advances/new' },
     { id: 'payroll', icon: 'salary', route: '/payroll', mod: 'payroll', newRoute: '/payroll?new=1' }] },
   { group: null, items: [{ id: 'reports', icon: 'chart', route: '/reports', mod: 'reports' }] },
-  { group: null, items: [{ id: 'settings', icon: 'settings', route: '/settings/company', mod: 'settings' }] },
+  { group: 'g_account', icon: 'user', items: [
+    { id: 'profile', icon: 'user', route: '/profile', mod: null },
+    { id: 'notifications', icon: 'bell', route: '/settings/notifications', mod: 'settings' },
+    { id: 'settings', icon: 'settings', route: '/settings/company', mod: 'settings' },
+    { id: 'login', icon: 'lock', route: '/profile', mod: null, act: 'lock' }] },
 ];
 // route table: pattern -> page module + nav id. Pages not built yet are simply absent (their nav items hide).
 export const ROUTES = [
@@ -53,7 +57,7 @@ export const ROUTES = [
   [/^\/payroll$/, 'payrolls', 'payroll'], [/^\/payroll\/(\d+)$/, 'payroll', 'payroll'],
   [/^\/reports$/, 'reports', 'reports'], [/^\/reports\/([a-z0-9_]+)$/, 'report', 'reports'],
   [/^\/settings\/([a-z_]+)$/, 'settings', 'settings'],
-  [/^\/profile$/, 'profile', null],
+  [/^\/profile$/, 'profile', 'profile'],
 ];
 export const ALL_ITEMS = NAV.flatMap(g => g.items).filter(i => ROUTES.some(([re]) => re.test(i.route.split('?')[0])));
 export const DOC_ROUTE = { receipt: '/receipts', payment: '/payments', expense: '/expenses', advance: '/advances', transfer: '/transfers', opening: '/openings', bill: '/bills', payroll: '/payroll', work_order: '/work-orders', quotation: '/quotations', supplier: '/suppliers', employee: '/employees', invoice: '/invoices', credit: '/notes', debit: '/notes', customer: '/customers', product: '/products', journal: '/journals' };

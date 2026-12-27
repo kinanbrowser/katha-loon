@@ -43,7 +43,10 @@
     "stock": "Stock Moves",
     "journals": "Journal Entries",
     "accounts": "Chart of Accounts",
-    "fiscal": "Fiscal Periods"
+    "fiscal": "Fiscal Periods",
+    "g_account": "Account",
+    "notifications": "Notifications",
+    "login": "Login"
   },
   "top": {
     "search": "Search work orders, vouchers, suppliers, employees…",
@@ -765,7 +768,19 @@
     "cost_centers_hint": "Shows the cost centre field on invoices and journals",
     "about": "About",
     "units": "Units",
-    "item_categories": "Item categories"
+    "item_categories": "Item categories",
+    "notifications": "Notifications",
+    "first_name": "First name",
+    "last_name": "Last name",
+    "primary": "Primary",
+    "add_email": "Add email address",
+    "add_phone": "Add phone number",
+    "remove_email": "Remove email",
+    "remove_phone": "Remove phone",
+    "account": "Account",
+    "set_password": "Set password",
+    "confirm_password": "Confirm password",
+    "pw_mismatch": "Passwords do not match"
   },
   "perm": {
     "view": "View",
@@ -1807,7 +1822,15 @@
     "columns": "Columns",
     "move_earlier": "Move earlier",
     "move_later": "Move later",
-    "reset": "Reset columns"
+    "reset": "Reset columns",
+    "rows_per_page": "Rows per page",
+    "page_of": "Page {x} of {y}",
+    "search_columns": "Search columns…",
+    "first": "First",
+    "prev": "Previous",
+    "next": "Next",
+    "last": "Last",
+    "clear_filter": "Clear filter"
   },
   "about": {
     "app": "Application",
@@ -1846,5 +1869,33 @@
     "one": "result",
     "many": "results",
     "clear": "Clear filters"
+  },
+  "notify": {
+    "title": "Notifications",
+    "mark_all": "Mark all read",
+    "empty": "No notifications",
+    "wo_overdue": "Overdue work order",
+    "wo_due": "Work order due soon",
+    "inv_overdue": "Overdue invoice",
+    "low_stock": "Low stock",
+    "cat_wo": "Overdue & due work orders",
+    "cat_inv": "Overdue invoices",
+    "cat_stock": "Low stock",
+    "settings_hint": "Shown in the topbar bell. Saved per user on this device.",
+    "new_alert": "New alert",
+    "due": "Due",
+    "remaining": "Remaining",
+    "new": "{n} new",
+    "view_wo": "View work order",
+    "view_inv": "View invoice",
+    "view_stock": "View product",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "days_ago": "{n} days ago",
+    "in_days": "In {n} days"
+  },
+  "err": {
+    "BAD_EMAIL": "Invalid email format",
+    "BAD_PHONE": "Invalid phone format"
   }
 }

@@ -102,12 +102,20 @@ export function showError(root, e) {
 /** cols: [{key,label,n(umeric),cls,render(row)}] */
 // Row actions: table(cols, rows, { acts: { print: row => ..., edit: row => ... } }) adds an actions column (print / edit / open).
 const ACTS = new Map(); let actSeq = 0;
-const ACT_DEF = { print: ['printer', 'common.print'], edit: ['pen', 'common.edit'], open: ['eye', 'common.open'], pdf: ['download', 'common.pdf'] };
+const ACT_DEF = { print: ['printer', 'common.print'], edit: ['pen', 'common.edit'], open: ['eye', 'common.open'], pdf: ['download', 'common.pdf'], delete: ['trash', 'common.delete'], cancel: ['x', 'common.cancel'], approve: ['check', 'common.confirm'] };
+const DANGER_ACTS = new Set(['delete', 'cancel']);
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-ract]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-ract],[data-rmenu]'); if (!b) return;
   e.stopPropagation(); e.preventDefault();
   const tb = b.closest('table[data-tid]'); const reg = tb && ACTS.get(tb.dataset.tid); if (!reg) return;
-  const row = reg.rows.find(r => String(r.id) === b.dataset.rid); const fn = reg.acts[b.dataset.ract]; if (row && fn) fn(row);
+  const row = reg.rows.find(r => String(r.id) === b.dataset.rid); if (!row) return;
+  if (b.dataset.ract) { const fn = reg.acts[b.dataset.ract]; if (fn) fn(row); return; }
+  const keys = Object.keys(reg.acts).filter(k => reg.acts[k] && (!reg.acts[k].when || reg.acts[k].when(row)));
+  const items = [];
+  for (const k of keys.filter(k => !DANGER_ACTS.has(k))) { const [icn, lbl] = ACT_DEF[k] || ['file', k]; items.push({ icon: icn, label: t(lbl), run: () => reg.acts[k](row) }); }
+  const danger = keys.filter(k => DANGER_ACTS.has(k));
+  if (danger.length) { if (items.length) items.push('-'); for (const k of danger) { const [icn, lbl] = ACT_DEF[k]; items.push({ icon: icn, label: t(lbl), danger: true, run: () => reg.acts[k](row) }); } }
+  menu(b, items, { header: t('common.actions') });
 }, true);
 export function table(cols, rows, { rowAttrs = () => '', empty, foot, acts } = {}) {
   if (!rows.length) return empty || emptyState('inbox');
@@ -115,7 +123,7 @@ export function table(cols, rows, { rowAttrs = () => '', empty, foot, acts } = {
   if (acts) {
     ACTS.set(tid, { acts, rows }); if (ACTS.size > 30) ACTS.delete(ACTS.keys().next().value);
     const keys = Object.keys(acts).filter(k => acts[k]);
-    cols = [...cols, { label: '', cls: 'ract-c', render: r => raw(`<div class="ract">${keys.filter(k => !acts[k].when || acts[k].when(r)).map(k => { const [icn, lbl] = ACT_DEF[k] || ['file', k]; const L = esc(t(lbl)); return `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-ract="${k}" data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}">${ic(icn, 'sm')}</button>`; }).join('')}</div>`) }];
+    cols = [...cols, { label: '', cls: 'ract-c', render: r => { const ks = keys.filter(k => !acts[k].when || acts[k].when(r)); if (!ks.length) return ''; if (ks.length === 1) { const k = ks[0]; const [icn, lbl] = ACT_DEF[k] || ['file', k]; const L = esc(t(lbl)); return raw(`<div class="ract"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-ract="${k}" data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}">${ic(icn, 'sm')}</button></div>`); } const L = esc(t('common.actions')); return raw(`<div class="ract"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-rmenu data-rid="${esc(String(r.id))}" data-tip="${L}" aria-label="${L}" aria-haspopup="menu">${ic('more', 'sm')}</button></div>`); } }];
     for (const k of keys) if (acts[k].fn) acts[k] = Object.assign(acts[k].fn, { when: acts[k].when });
   }
   return html`<div class="tbl-wrap"><table class="t" data-tid="${tid}"><thead><tr>${cols.map(c => html`<th class="${raw((c.n ? 'n ' : '') + (c.cls || ''))}"${c.w ? raw(` style="width:${c.w}"`) : ''}>${c.label}</th>`)}</tr></thead>
@@ -213,8 +221,8 @@ export function toast(type, msg, ms = 4200) {
     host.addEventListener('mouseenter', layoutToasts); host.addEventListener('mouseleave', layoutToasts);
     host.addEventListener('focusin', layoutToasts); host.addEventListener('focusout', () => setTimeout(layoutToasts));
   }
-  const icons = { success: 'check-circle', error: 'alert', warning: 'alert', info: 'info' };
-  const n = el(html`<div class="toast ${type}" role="status"><span class="ti">${raw(ic(icons[type] || 'info', 'sm'))}</span><span class="tt">${msg}</span><button class="x" aria-label="${t('common.close')}">${raw(ic('x', 'sm'))}</button></div>`);
+  const icons = { success: 'check-circle', error: 'alert', warning: 'alert', info: 'info', loading: null };
+  const n = el(html`<div class="toast ${type}" role="status"><span class="ti">${type === 'loading' ? raw('<span class="spin"></span>') : raw(ic(icons[type] || 'info', 'sm'))}</span><span class="tt">${msg}</span><button class="x" aria-label="${t('common.close')}">${raw(ic('x', 'sm'))}</button></div>`);
   let left = ms, t0 = Date.now(), timer = null, dead = false;
   const kill = swiped => { if (dead) return; dead = true; clearTimeout(timer); n.classList.add('out'); if (swiped) n.classList.add('swiped'); layoutToasts(); setTimeout(() => { n.remove(); layoutToasts(); }, 260); };
   const arm = () => { clearTimeout(timer); t0 = Date.now(); timer = setTimeout(() => (host.matches(':hover') ? arm() : kill()), left); };
@@ -222,8 +230,54 @@ export function toast(type, msg, ms = 4200) {
   n.addEventListener('mouseleave', arm);
   n.querySelector('.x').onclick = () => kill();
   swipe(n, kill);
-  host.append(n); layoutToasts(); requestAnimationFrame(layoutToasts); arm();
+  host.append(n); layoutToasts(); requestAnimationFrame(layoutToasts); if (type !== 'loading') arm();
+  return { update(nt, nmsg, nms = 4200) { n.className = 'toast ' + nt; n.querySelector('.ti').innerHTML = nt === 'loading' ? '<span class="spin"></span>' : ic(icons[nt] || 'info', 'sm'); n.querySelector('.tt').textContent = nmsg; left = nms; layoutToasts(); if (nt !== 'loading') arm(); }, close: () => kill() };
 }
+/** Sonner-style loading toast that resolves in place to success/error. */
+export function toastLoading(msg) { return toast('loading', msg || t('common.loading'), 0); }
+
+
+// ---------- faceted filter (starter data-table pattern: dashed button + searchable checkmark popover) ----------
+const FACETS = new Map(); let facetSeq = 0;
+export function facet(name, label, options, value = '') {
+  const id = 'f' + (++facetSeq); FACETS.set(id, { label, options }); if (FACETS.size > 60) FACETS.delete(FACETS.keys().next().value);
+  const sel = options.find(o => String(o.value) === String(value));
+  return html`<span class="facet-wrap"><button type="button" class="btn btn-sm facet" data-facet="${id}" aria-haspopup="listbox" aria-expanded="false">${raw(ic('plus', 'sm'))}<span>${label}</span>${sel ? html`<span class="facet-badge">${sel.label}</span>` : ''}</button><input type="hidden" name="${name}" value="${value ?? ''}"></span>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-facet]'); if (!b) return;
+  e.stopPropagation();
+  const reg = FACETS.get(b.dataset.facet); if (!reg) return;
+  document.querySelectorAll('.menu').forEach(m => (m._close ? m._close() : m.remove()));
+  const wrap = b.closest('.facet-wrap'); const hid = wrap.querySelector('input[type=hidden]');
+  const m = el(html`<div class="menu facet-menu" role="listbox" aria-label="${reg.label}"><div class="facet-search">${raw(ic('search', 'sm'))}<input type="text" placeholder="${reg.label}…" aria-label="${reg.label}"></div><div class="facet-list"></div></div>`);
+  document.body.append(m);
+  const draw = q => {
+    const list = reg.options.filter(o => !q || o.label.toLowerCase().includes(q.toLowerCase()));
+    $('.facet-list', m).innerHTML = list.map(o => { const on = String(o.value) === hid.value; return `<button type="button" role="option" aria-selected="${on}" data-v="${esc(String(o.value))}"><span class="facet-chk">${on ? ic('check', 'sm') : ''}</span><span>${esc(o.label)}</span></button>`; }).join('')
+      + (hid.value ? `<hr><button type="button" data-clear class="facet-clear">${esc(t('grid.clear_filter'))}</button>` : '')
+      || `<div class="empty small">${esc(t('common.no_results'))}</div>`;
+  };
+  draw('');
+  const stop = float(b, m, { placement: 'bottom-start', gap: 6, fitHeight: true });
+  b.setAttribute('aria-expanded', 'true');
+  const close = () => { stop(); m.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', out, true); document.removeEventListener('keydown', key, true); };
+  m._close = close;
+  const out = ev => { if (!m.contains(ev.target) && !b.contains(ev.target)) close(); };
+  const key = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); b.focus(); } };
+  setTimeout(() => { document.addEventListener('mousedown', out, true); document.addEventListener('keydown', key, true); }, 0);
+  $('.facet-search input', m).addEventListener('input', ev => draw(ev.target.value.trim()));
+  m.addEventListener('click', ev => {
+    const it = ev.target.closest('button[data-v],button[data-clear]'); if (!it) return;
+    hid.value = it.dataset.clear !== undefined ? '' : (hid.value === it.dataset.v ? '' : it.dataset.v);
+    const sel = reg.options.find(o => String(o.value) === hid.value);
+    b.querySelector('.facet-badge')?.remove();
+    if (sel) b.insertAdjacentHTML('beforeend', `<span class="facet-badge">${esc(sel.label)}</span>`);
+    hid.dispatchEvent(new Event('change', { bubbles: true }));
+    close(); b.focus();
+  });
+  $('.facet-search input', m).focus();
+}, true);
 
 // ---------- dropdown menu ----------
 export function menu(anchor, items, { header } = {}) {
@@ -235,7 +289,7 @@ export function menu(anchor, items, { header } = {}) {
   const close = () => { stop(); m.remove(); document.removeEventListener('mousedown', out, true); document.removeEventListener('keydown', key, true); };
   m._close = close;
   const out = e => { if (!m.contains(e.target)) close(); };
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const bs = [...m.querySelectorAll('button[data-i]:not([disabled])')]; const i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus(); } };
   setTimeout(() => { document.addEventListener('mousedown', out, true); document.addEventListener('keydown', key, true); }, 0);
   m.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; close(); items[+b.dataset.i].run(); });
   const first = m.querySelector('button'); if (first) first.focus();

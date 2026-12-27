@@ -4,7 +4,7 @@ import { ic } from '../../lib/icons.js';
 import { t, getLang } from '../../lib/i18n.js';
 import { call, errMsg } from '../../lib/api.js';
 import { S } from '../../lib/state.js';
-import { btn, chip, field, input, readForm, showError, table, toast, busy, confirmDialog, emptyState, overlay } from '../../lib/ui.js';
+import { btn, chip, field, input, readForm, showError, table, toast, toastLoading, busy, confirmDialog, emptyState, overlay } from '../../lib/ui.js';
 import { dateTimeShort } from '../../lib/fmt.js';
 import { hd, foot } from './ui.js';
 
@@ -41,14 +41,14 @@ export async function backup({ body, ctx, editable }) {
     const f = e.target.closest('[data-protect]'); if (!f) return; e.preventDefault(); const v = readForm(f);
     if ((v.password || '').length < 8) return showError(f, { code: 'WEAK_PASSWORD', params: { field: 'password' } });
     if (v.password !== v.password2) return showError(f, { code: 'PASSWORD_MISMATCH', params: { field: 'password2' } });
-    try { const r = await busy($('[data-act=protect]', f), () => call('backup.exportProtected', { password: v.password })); if (r && r.saved) { toast('success', t('bk.exported', { p: r.path })); f.reset(); } } catch (err) { showError(f, err); }
+    try { const lt = toastLoading(); const r = await busy($('[data-act=protect]', f), () => call('backup.exportProtected', { password: v.password })); if (r && r.saved) { lt.update('success', t('bk.exported', { p: r.path })); f.reset(); } else lt.close(); } catch (err) { showError(f, err); }
   });
   body.addEventListener('click', async e => {
     const a = e.target.closest('[data-act]'); const r = e.target.closest('[data-restore]');
     try {
       if (r) return restore({ name: r.dataset.restore });
       if (!a) return;
-      if (a.dataset.act === 'now') { await busy(a, () => call('backup.now')); toast('success', t('set.backup_done')); await draw(); }
+      if (a.dataset.act === 'now') { const lt = toastLoading(); try { await busy(a, () => call('backup.now')); lt.update('success', t('set.backup_done')); } catch (err) { lt.update('error', errMsg(err)); throw err; } await draw(); }
       if (a.dataset.act === 'folder') await call('backup.openFolder');
       if (a.dataset.act === 'restore-file') await restore({});
     } catch (err) { toast('error', errMsg(err)); }

@@ -362,6 +362,12 @@ INSERT INTO units(code,name_ar,name_en,sym_ar,sym_en,system) VALUES
 ALTER TABLE expense_categories ADD COLUMN parent_id INTEGER REFERENCES expense_categories(id);
 ALTER TABLE product_categories ADD COLUMN parent_id INTEGER REFERENCES product_categories(id);
 ` },
+  { version: 5, name: 'user email + phone (future login methods)', sql: `
+ALTER TABLE users ADD COLUMN email TEXT;
+ALTER TABLE users ADD COLUMN phone TEXT;
+ALTER TABLE users ADD COLUMN first_name TEXT;
+ALTER TABLE users ADD COLUMN last_name TEXT;
+` },
 ];
 
 function migrate(store, now) {

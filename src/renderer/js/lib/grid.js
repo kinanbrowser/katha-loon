@@ -1,18 +1,16 @@
 // Data grid for list pages and the report viewer, on TanStack Table (table-core, headless) + TanStack Virtual.
 // ui.table() still renders the plain <table class="t"> HTML (same cells, row actions, totals rows, styles); this module
-// hydrates it in place: click-to-sort headers, column menu (show/hide + order), drag-to-resize, sticky header in a
-// bounded scroller, and windowed rendering for > 200 rows. The original <td>/<tr> nodes are moved, never re-rendered,
+// hydrates it in place: click-to-sort headers, View column menu (search + show/hide + order), drag-to-resize,
+// sticky header, and starter-style pagination (rows-per-page + page nav; totals rows always cover the full set). The original <td>/<tr> nodes are moved, never re-rendered,
 // so page listeners, row actions (delegated on table[data-tid]) and cell markup stay exactly as before.
 // State (sorting, visibility, order, sizes) is saved per user per list in localStorage: adshop.grid.<userId>.<route>#<n>.
 // Printing is untouched (prints are rendered from core/print.js, not from this DOM).
 import { createTable, getCoreRowModel, getSortedRowModel } from '../../vendor/tanstack/table-core.mjs';
-import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from '../../vendor/tanstack/virtual-core.mjs';
 import { float } from './float.js';
 import { ic } from './icons.js';
 import { t, getLang } from './i18n.js';
 import { S } from './state.js';
 
-const VIRTUAL_AT = 200;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rtl = () => document.documentElement.dir === 'rtl';
 
@@ -27,7 +25,7 @@ function listId(tbl) {
 }
 const key = id => `adshop.grid.${(S.user && S.user.id) || 0}.${id}`;
 const load = id => { try { return JSON.parse(localStorage.getItem(key(id)) || '{}'); } catch (_) { return {}; } };
-const save = (id, st) => { try { localStorage.setItem(key(id), JSON.stringify({ sorting: st.sorting, columnVisibility: st.columnVisibility, columnOrder: st.columnOrder, columnSizing: st.columnSizing })); } catch (_) { /* quota */ } };
+const save = (id, st) => { try { localStorage.setItem(key(id), JSON.stringify({ sorting: st.sorting, columnVisibility: st.columnVisibility, columnOrder: st.columnOrder, columnSizing: st.columnSizing, pageSize: st.pageSize })); } catch (_) { /* quota */ } };
 
 const numOf = s => { const m = String(s).replace(/[\u2212−]/g, '-').replace(/[,\s\u00a0]/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) * (/^\(.*\)$/.test(String(s).trim()) ? -1 : 1) : null; };
 
@@ -48,7 +46,7 @@ function hydrate(tbl) {
   const valid = o => Array.isArray(o) && o.length === n && defOrder.every(x => o.includes(x));
   let state = {
     sorting: (saved.sorting || []).filter(s => cols.some(c => c.id === s.id && !c.tool)),
-    columnVisibility: saved.columnVisibility || {}, columnOrder: valid(saved.columnOrder) ? saved.columnOrder : defOrder, columnSizing: saved.columnSizing || {},
+    columnVisibility: saved.columnVisibility || {}, columnOrder: valid(saved.columnOrder) ? saved.columnOrder : defOrder, columnSizing: saved.columnSizing || {}, pageSize: [10, 20, 50, 100].includes(saved.pageSize) ? saved.pageSize : 10,
     columnSizingInfo: {}, columnPinning: { left: [], right: [] },
   };
   const table = createTable({
@@ -63,10 +61,23 @@ function hydrate(tbl) {
   table.setOptions(p => ({ ...p, state }));
 
   wrap.classList.add('grid'); tbl.classList.add('is-grid');
+  let page = 0;
+  const bar = document.createElement('div'); bar.className = 'grid-bar';
   const tools = document.createElement('button');
-  tools.type = 'button'; tools.className = 'btn btn-icon btn-ghost btn-sm grid-tools'; tools.setAttribute('aria-haspopup', 'dialog');
-  tools.setAttribute('data-tip', t('grid.columns')); tools.setAttribute('aria-label', t('grid.columns')); tools.innerHTML = ic('sliders', 'sm');
+  tools.type = 'button'; tools.className = 'btn btn-sm grid-view'; tools.setAttribute('aria-haspopup', 'dialog');
+  tools.innerHTML = ic('sliders', 'sm') + '<span>' + esc(t('common.view')) + '</span>';
   tools.addEventListener('click', () => columnMenu(tools));
+  bar.append(tools); wrap.before(bar);
+  const pager = document.createElement('div'); pager.className = 'grid-pager';
+  pager.innerHTML = '<label class="gp-size"><span>' + esc(t('grid.rows_per_page')) + '</span><select class="input select gp-sel" aria-label="' + esc(t('grid.rows_per_page')) + '">'
+    + [10, 20, 50, 100].map(n => '<option value="' + n + '">' + n + '</option>').join('') + '</select></label>'
+    + '<span class="gp-page mono"></span><span class="gp-nav">'
+    + [['first', 'chev-left', true], ['prev', 'chev-left', false], ['next', 'chev-right', false], ['last', 'chev-right', true]]
+      .map(([k, icn, dbl]) => '<button type="button" class="btn btn-icon btn-sm gp-btn" data-pg="' + k + '" aria-label="' + esc(t('grid.' + k)) + '" data-tip="' + esc(t('grid.' + k)) + '">' + (dbl ? ic(icn, 'sm') + ic(icn, 'sm') : ic(icn, 'sm')) + '</button>').join('') + '</span>';
+  wrap.after(pager);
+  pager.querySelector('.gp-sel').addEventListener('change', e => { state.pageSize = +e.target.value; page = 0; save(id, state); paint(); });
+  pager.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; const pages = Math.max(1, Math.ceil(data.length / state.pageSize));
+    page = { first: 0, prev: page - 1, next: page + 1, last: pages - 1 }[b.dataset.pg]; page = Math.min(Math.max(0, page), pages - 1); paint(); });
 
   // header cells: label becomes a sort button; resize handle at the inline-end edge
   for (const c of cols) {
@@ -83,13 +94,11 @@ function hydrate(tbl) {
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
   }
 
-  let virt = null, vclean = null;
   const visibleCols = () => table.getVisibleLeafColumns().map(col => cols.findIndex(c => c.id === col.id));
   function paint() {
     const vis = visibleCols(); const sorting = table.getState().sorting;
     // header
     const hr = thead.rows[0]; hr.replaceChildren(...vis.map(ci => cols[ci].th));
-    hr.lastElementChild.append(tools); // column menu rides in the sticky header's last cell
     for (const ci of vis) {
       const c = cols[ci]; if (c.tool) continue; const s = sorting.find(x => x.id === c.id);
       c.th.setAttribute('aria-sort', s ? (s.desc ? 'descending' : 'ascending') : 'none'); c.th.classList.toggle('sorted', !!s);
@@ -111,22 +120,15 @@ function hydrate(tbl) {
     }
   }
   function body(rows) {
-    if (rows.length <= VIRTUAL_AT) { tbody.replaceChildren(...rows.map(r => r.tr)); return; }
-    if (!virt) {
-      tbody.replaceChildren(...rows.slice(0, 30).map(r => r.tr)); const est = Math.max(32, rows[0].tr.getBoundingClientRect().height || 44);
-      wrap._virtual = true; virt = new Virtualizer({ count: rows.length, getScrollElement: () => wrap, estimateSize: () => est, overscan: 12, scrollMargin: thead.getBoundingClientRect().height || 0,
-        observeElementRect, observeElementOffset, scrollToFn: elementScroll, onChange: () => { if (!wrap.isConnected) { vclean && vclean(); return; } win(); } });
-      vclean = virt._didMount(); wrap.classList.add('virtual');
-    }
-    virt.setOptions({ ...virt.options, count: rows.length }); virt._willUpdate(); win();
-  }
-  function win() {
-    const rows = table.getRowModel().rows.map(r => r.original); const items = virt.getVirtualItems(); const vis = visibleCols().length;
-    const pad = h => { const tr = document.createElement('tr'); tr.className = 'vpad'; tr.setAttribute('aria-hidden', 'true'); const td = document.createElement('td'); td.colSpan = vis; td.style.height = Math.max(0, h) + 'px'; tr.append(td); return tr; };
-    if (!items.length) { tbody.replaceChildren(...rows.slice(0, 30).map(r => r.tr)); return; }
-    const m = virt.options.scrollMargin || 0; const top = items[0].start - m, bottom = virt.getTotalSize() - (items[items.length - 1].end - m);
-    tbody.replaceChildren(pad(top), ...items.map(it => rows[it.index].tr), pad(bottom));
+    const pages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+    page = Math.min(Math.max(0, page), pages - 1);
+    tbody.replaceChildren(...rows.slice(page * state.pageSize, (page + 1) * state.pageSize).map(r => r.tr));
     tbl.setAttribute('aria-rowcount', rows.length + 1);
+    pager.querySelector('.gp-sel').value = String(state.pageSize);
+    pager.querySelector('.gp-page').textContent = t('grid.page_of', { x: page + 1, y: pages });
+    pager.querySelectorAll('[data-pg]').forEach(b => { b.disabled = ['first', 'prev'].includes(b.dataset.pg) ? page === 0 : page >= pages - 1; });
+    pager.style.display = rows.length > 10 ? '' : 'none';
+    bar.style.display = cols.some(c => !c.tool) ? '' : 'none';
   }
 
   // ---------------------------------------------------------------- column menu (visibility + order + reset)
@@ -135,7 +137,7 @@ function hydrate(tbl) {
     const m = document.createElement('div'); m.className = 'menu colmenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', t('grid.columns'));
     const draw = () => {
       const order = table.getState().columnOrder; const movable = order.filter(x => !cols.find(c => c.id === x).tool);
-      m.innerHTML = `<div class="mh"><b>${esc(t('grid.columns'))}</b></div>` + movable.map((cid, k) => { const c = cols.find(z => z.id === cid); const on = table.getColumn(cid).getIsVisible();
+      m.innerHTML = `<div class="facet-search">${ic('search', 'sm')}<input type="text" data-colq placeholder="${esc(t('grid.search_columns'))}" aria-label="${esc(t('grid.search_columns'))}"></div>` + movable.map((cid, k) => { const c = cols.find(z => z.id === cid); const on = table.getColumn(cid).getIsVisible();
         return `<div class="cm-row"><label class="cm-chk"><input type="checkbox" data-vis="${cid}" ${on ? 'checked' : ''}><span>${esc(c.label)}</span></label>`
           + `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-mv="${cid}" data-d="-1" ${k === 0 ? 'disabled' : ''} aria-label="${esc(t('grid.move_earlier'))}" data-tip="${esc(t('grid.move_earlier'))}">${ic('arrow-up', 'sm')}</button>`
           + `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-mv="${cid}" data-d="1" ${k === movable.length - 1 ? 'disabled' : ''} aria-label="${esc(t('grid.move_later'))}" data-tip="${esc(t('grid.move_later'))}">${ic('arrow-down', 'sm')}</button></div>`; }).join('')
@@ -156,7 +158,8 @@ function hydrate(tbl) {
     const out = e => { if (!m.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
     const key2 = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
     m._close = close; setTimeout(() => { document.addEventListener('mousedown', out, true); document.addEventListener('keydown', key2, true); }, 0);
-    m.querySelector('input')?.focus();
+    m.querySelector('[data-colq]')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); m.querySelectorAll('.cm-row').forEach(r => { r.style.display = !q || r.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
+    m.querySelector('[data-colq]')?.focus();
   }
 
   paint(); fit(wrap);
@@ -166,7 +169,7 @@ function hydrate(tbl) {
  *  scroll box, so the wheel never gets caught inside a table — owner: scroll jank on the VAT return and long pages).
  *  Virtual (> 200 rows) or wider-than-the-card tables keep a bounded scroller that hands the wheel back to the page at its ends. */
 function fit(wrap) {
-  const mode = () => { const tbl = wrap.querySelector('table'); wrap.classList.toggle('page-sticky', !wrap._virtual && !!tbl && tbl.offsetWidth <= wrap.clientWidth + 1); };
+  const mode = () => { const tbl = wrap.querySelector('table'); wrap.classList.toggle('page-sticky', !!tbl && tbl.offsetWidth <= wrap.clientWidth + 1); };
   const set = () => { if (!wrap.isConnected) return removeEventListener('resize', set); mode(); const top = wrap.getBoundingClientRect().top + (wrap.closest('.content, main')?.scrollTop || 0); wrap.style.setProperty('--grid-max-h', Math.max(360, Math.round(innerHeight - Math.min(top, 420) - 24)) + 'px'); };
   set(); addEventListener('resize', set);
 }

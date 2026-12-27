@@ -4,7 +4,7 @@ import { ic } from '../lib/icons.js';
 import { t, getLang } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { S, can } from '../lib/state.js';
-import { btn, chip, field, input, textarea, select, moneyInput, dateInput, check, seg, wireForm, readForm, showError, table, skeletonRows, emptyState, confirmDialog, toast, busy, money, dateCell, sumbar } from '../lib/ui.js';
+import { btn, chip, field, input, textarea, select, moneyInput, dateInput, check, seg, wireForm, readForm, showError, facet, table, skeletonRows, emptyState, confirmDialog, toast, busy, money, dateCell, sumbar } from '../lib/ui.js';
 import { fmtMoney, todayISO, curPeriod, splitInclusive, divRound, monthName, greg } from '../lib/fmt.js';
 import { pageHead, journalCard, auditCard, printDialog, attachmentsCard, periodBar, defaultFrom } from './common.js';
 import { DOC_ROUTE } from '../nav.js';
@@ -78,8 +78,8 @@ export async function renderList(host, ctx) {
   host.innerHTML = String(html`${pageHead({ title: t(LIST_TITLE[type]), actions: html`${can(mod, 'create') ? btn(t(NEW_LABEL[type] || LIST_TITLE[type].split('.')[0] + '.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : ''}` })}
   <div class="card"><div class="toolbar">
     <div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('common.search')}…" aria-label="${t('common.search')}"></div>
-    ${select('status', ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '', { empty: t('common.all') + ' — ' + t('common.status') })}
-    ${type !== 'advance' && type !== 'expense' && type !== 'bill' ? select('box_id', boxes.map(b => ({ value: b.id, label: b.name })), '', { empty: t('common.all') + ' — ' + t('common.box') }) : ''}
+    ${facet('status', t('common.status'), ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '')}
+    ${type !== 'advance' && type !== 'expense' && type !== 'bill' ? facet('box_id', t('common.box'), boxes.map(b => ({ value: b.id, label: b.name })), '') : ''}
     ${periodBar(f.from, f.to)}
     <span class="grow"></span>${btn(t('common.print'), { icon: 'printer', act: 'print', size: 'sm' })}
   </div><div data-rows>${skeletonRows(8, 7)}</div><div data-sum></div></div>`);

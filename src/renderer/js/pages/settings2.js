@@ -7,5 +7,6 @@ import { backup } from './settings/backup.js';
 import { importer } from './settings/import.js';
 import { about } from './settings/about.js';
 import { categories, item_categories, units } from './settings/masterdata.js';
+import { notifications } from './settings/notifications.js';
 
-export const EXT = { zatca, printing, roles, audit, backup, import: importer, about, categories, item_categories, units };
+export const EXT = { zatca, printing, roles, audit, backup, import: importer, about, categories, item_categories, units, notifications };

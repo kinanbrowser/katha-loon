@@ -6,7 +6,7 @@ import { t, getLang } from '../lib/i18n.js';
 import { unitLabel } from '../lib/units.js';
 import { call, errMsg } from '../lib/api.js';
 import { can, S } from '../lib/state.js';
-import { btn, toneChip, field, input, select, dateInput, seg, table, skeletonRows, emptyState, toast, sumbar, dateCell, overlay, busy, showError, readForm, wireForm, money } from '../lib/ui.js';
+import { btn, toneChip, field, input, select, dateInput, seg, facet, table, skeletonRows, emptyState, toast, sumbar, dateCell, overlay, busy, showError, readForm, wireForm, money } from '../lib/ui.js';
 import { fmtMoney, fmtQty, parseQty, parseMoney, todayISO } from '../lib/fmt.js';
 import { comboField, setCombo } from '../lib/kit.js';
 import { pageHead, periodBar, readPeriod, defaultFrom, printDialog } from './common.js';
@@ -53,8 +53,8 @@ export async function render(host, ctx) {
   const whs = await call('warehouses.list', {}).catch(() => []);
   host.innerHTML = String(html`${pageHead({ title: t('nav.stock'), actions: can('stock', 'create') ? btn(t('stk.new_doc'), { kind: 'primary', icon: 'plus', act: 'new' }) : '' })}
   <div class="card"><div class="toolbar wrap"><div style="min-width:240px">${comboField('product_id', '', { placeholder: t('stk.all_products') })}</div>
-    ${select('warehouse_id', whs.map(w => ({ value: w.id, label: w.name })), f.warehouse_id, { empty: t('common.all') + ' — ' + t('nav.warehouses') })}
-    ${select('kind', KINDS.map(k => ({ value: k, label: t('stk.m_' + k) })), '', { empty: t('common.all') + ' — ' + t('common.type') })}${periodBar(f.from, f.to)}</div>
+    ${facet('warehouse_id', t('nav.warehouses'), whs.map(w => ({ value: w.id, label: w.name })), f.warehouse_id)}
+    ${facet('kind', t('common.type'), KINDS.map(k => ({ value: k, label: t('stk.m_' + k) })), '')}${periodBar(f.from, f.to)}</div>
   <div data-rows>${skeletonRows(8, 7)}</div><div data-sum></div></div>`);
   setCombo(host, 'product_id', { loader: prodLoader });
   const load = async () => {

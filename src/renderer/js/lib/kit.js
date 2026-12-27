@@ -187,7 +187,6 @@ function wireRange(w) {
   w.addEventListener('mousedown', e => { if (!e.target.closest('input,button')) { e.preventDefault(); openPop && openPop.anchor === w ? closePop() : open(); } });
   ins.forEach((v, i) => {
     v.addEventListener('dblclick', open);
-    v.addEventListener('focus', () => v.select());
     v.addEventListener('blur', () => { const d = parseDate(v.value); if (d === null) { v.closest('.dr').classList.add('has-error'); return; } w.classList.remove('has-error'); setHidden(hs[i], d || ''); sync(); });
     v.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } if (e.key === 'Enter') v.blur(); });
   });
@@ -218,7 +217,9 @@ export function setCombo(root, name, { options, loader, onPick, create } = {}) {
   wireCombo(w);
   const hid = $('input[type=hidden]', w); const cur = (st.options || []).find(o => String(o.value) === hid.value); if (cur) $('.cb-in', w).value = cur.label;
 }
-export function comboValue(root, name, value, label) { const w = root.querySelector(`[data-cb="${name}"]`); if (!w) return; $('input[type=hidden]', w).value = value ?? ''; $('.cb-in', w).value = label ?? ''; w.classList.toggle('has-value', !!(value || label)); }
+export function comboValue(root, name, value, label) { const w = root.querySelector(`[data-cb="${name}"]`);
+  if (!w) { const f = root.querySelector(`.facet-wrap input[type=hidden][name="${name}"]`); if (f) { f.value = value ?? ''; const b = f.closest('.facet-wrap').querySelector('.facet'); b.querySelector('.facet-badge')?.remove(); if (label) b.insertAdjacentHTML('beforeend', `<span class="facet-badge">${label}</span>`); } return; }
+  $('input[type=hidden]', w).value = value ?? ''; $('.cb-in', w).value = label ?? ''; w.classList.toggle('has-value', !!(value || label)); }
 function wireCombo(w) {
   if (w._wired) return; w._wired = true;
   const inp = $('.cb-in', w), hid = $('input[type=hidden]', w); let list = [], sel = 0, pop = null, seq = 0, stopF = null;
@@ -248,15 +249,15 @@ function wireCombo(w) {
   };
   const choose = i => { const o = list[i]; if (!o) return; typed = false; hid.value = o.value; inp.value = o.label; w.classList.add('has-value'); close(); hid.dispatchEvent(new Event('change', { bubbles: true })); hid.dispatchEvent(new Event('input', { bubbles: true })); st().onPick && st().onPick(o); };
   const open = () => { typed = false; prev = { value: hid.value, label: inp.value }; refresh(); };
-  inp.addEventListener('focus', () => { inp.select(); fresh = true; open(); });
+  inp.addEventListener('focus', () => { fresh = true; open(); });
   inp.addEventListener('mouseup', e => { if (fresh) { e.preventDefault(); fresh = false; } }); // keep the select-all from focus
-  inp.addEventListener('mousedown', () => { if (document.activeElement === inp && !pop) { fresh = true; setTimeout(() => inp.select()); open(); } });
+  inp.addEventListener('mousedown', () => { if (document.activeElement === inp && !pop) { fresh = true; open(); } });
   inp.addEventListener('input', () => { typed = true; fresh = false; refresh(); });
   inp.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!pop) return open(); sel = Math.min(list.length - 1, sel + 1); render(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); render(); }
     else if (e.key === 'Enter') { if (pop) { e.preventDefault(); choose(sel); } }
-    else if (e.key === 'Escape') { if (pop) { e.preventDefault(); e.stopPropagation(); if (prev) { hid.value = prev.value; inp.value = prev.label; } typed = false; close(); inp.select(); } }
+    else if (e.key === 'Escape') { if (pop) { e.preventDefault(); e.stopPropagation(); if (prev) { hid.value = prev.value; inp.value = prev.label; } typed = false; close(); } }
     else if (e.key === 'Tab') { if (pop && typed && inp.value && list[sel]) choose(sel); close(); }
   });
   inp.addEventListener('blur', () => setTimeout(() => { close(); const cur = (st().options || list).find(o => String(o.value) === hid.value); if (!inp.value) { w.classList.remove('has-value'); if (hid.value) { hid.value = ''; hid.dispatchEvent(new Event('change', { bubbles: true })); } } else if (cur) inp.value = cur.label; }, 120));
@@ -264,7 +265,7 @@ function wireCombo(w) {
   // Caret click toggles immediately. When the input is already focused (e.g. right after picking an
   // option) focus() is a no-op and fires no focus event, so open directly — otherwise the menu only
   // appeared after clicking outside and back in.
-  $('.cb-car', w)?.addEventListener('mousedown', e => { e.preventDefault(); if (pop) close(); else if (document.activeElement === inp) { fresh = true; inp.select(); open(); } else inp.focus(); });
+  $('.cb-car', w)?.addEventListener('mousedown', e => { e.preventDefault(); if (pop) close(); else if (document.activeElement === inp) { fresh = true; open(); } else inp.focus(); });
 }
 
 // ======================================================================= amounts, toggles, tooltips
@@ -295,7 +296,8 @@ function showTip(target) {
   requestAnimationFrame(() => tipEl && tipEl.classList.add('in'));
 }
 function hideTip() { clearTimeout(tipTimer); if (tipEl) tipEl.classList.remove('in'); tipFor = null; }
-const tipify = n => { if (n && n.hasAttribute('title') && !n.hasAttribute('data-tip') && n.title.trim()) { n.setAttribute('data-tip', n.title); if (!n.getAttribute('aria-label') && !n.textContent.trim()) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } };
+// Themed tooltip only (owner 2026-12-27): native title never coexists with data-tip.
+const tipify = n => { if (n && n.hasAttribute && n.hasAttribute('title')) { if (!n.hasAttribute('data-tip') && n.title.trim()) n.setAttribute('data-tip', n.title); if (!n.getAttribute('aria-label') && !n.textContent.trim() && n.title.trim()) n.setAttribute('aria-label', n.title); n.removeAttribute('title'); } };
 document.addEventListener('mouseover', e => { tipify(e.target.closest && e.target.closest('[title]:not(svg *):not(iframe)')); const t2 = e.target.closest('[data-tip]'); if (t2 === tipFor) return; hideTip(); if (t2) tipTimer = setTimeout(() => showTip(t2), 380); });
 document.addEventListener('focusin', e => { tipify(e.target.closest && e.target.closest('[title]')); const t2 = e.target.closest('[data-tip]'); if (t2 && e.target.matches(':focus-visible')) showTip(t2); });
 document.addEventListener('focusout', hideTip); document.addEventListener('mousedown', hideTip, true); document.addEventListener('scroll', hideTip, true);
@@ -347,7 +349,7 @@ export function upgrade(root) {
   $$('[data-dr]', root).forEach(wireRange);
   $$('[data-cb]', root).concat(root.matches && root.matches('[data-cb]') ? [root] : []).forEach(w => { if (!combos.has(w)) { let o = []; try { o = JSON.parse(w.dataset.opts || '[]'); } catch (_) { /* */ } combos.set(w, { options: o }); } wireCombo(w); });
   if (root.matches && root.matches('[data-dp]')) wireDate(root); if (root.matches && root.matches('[data-dr]')) wireRange(root);
-  $$('.btn-icon[title], [data-tipify][title]', root).forEach(b => { b.setAttribute('data-tip', b.title); if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title); b.removeAttribute('title'); });
+  $$('[title]', root).forEach(b => { if (!b.closest('svg')) tipify(b); }); if (root.matches && root.matches('[title]')) tipify(root);
   if (!root._money) { root._money = true; root.addEventListener('input', e => { const i = e.target; if (i.dataset && i.dataset.type === 'money') liveMoney(i); }); }
 }
 const mo = new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) upgrade(n); });

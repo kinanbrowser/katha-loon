@@ -4,7 +4,7 @@ import { ic } from '../lib/icons.js';
 import { t, getLang } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can, S } from '../lib/state.js';
-import { btn, chip, toneChip, field, input, textarea, select, moneyInput, dateInput, seg, check, table, skeletonRows, emptyState, money, toast, sumbar, dateCell, overlay, busy, showError, readForm, wireForm } from '../lib/ui.js';
+import { btn, chip, toneChip, field, input, textarea, select, moneyInput, dateInput, seg, check, facet, table, skeletonRows, emptyState, money, toast, sumbar, dateCell, overlay, busy, showError, readForm, wireForm } from '../lib/ui.js';
 import { fmtMoney, fmtQty, parseQty, parseMoney, todayISO } from '../lib/fmt.js';
 import { comboField, setCombo } from '../lib/kit.js';
 import { EXEMPT_CODES, CAT_CODES, VAT_CATS } from '../lib/vatcodes.js';
@@ -82,7 +82,7 @@ export async function render(host, ctx) {
   const [cats, whs] = await Promise.all([call('pcat.list', {}).catch(() => []), call('warehouses.list', {}).catch(() => [])]);
   host.innerHTML = String(html`${pageHead({ title: t('nav.products'), actions: can('products', 'create') ? btn(t('prd.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : '' })}
   <div class="card"><div class="toolbar wrap"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('prd.search')}"></div>
-    ${select('type', ['product', 'service'].map(v => ({ value: v, label: t('prd.t_' + v) })), '', { empty: t('common.all') + ' — ' + t('prd.type') })}
+    ${facet('type', t('prd.type'), ['product', 'service'].map(v => ({ value: v, label: t('prd.t_' + v) })), '')}
     ${whs.length > 1 ? select('warehouse_id', whs.map(w => ({ value: w.id, label: w.name })), '', { empty: t('common.all') + ' — ' + t('nav.warehouses') }) : ''}${check('low', false, t('prd.low_only'))}</div>
   <div data-rows>${skeletonRows(8, 7)}</div><div data-sum></div></div>`);
   let rows = [];

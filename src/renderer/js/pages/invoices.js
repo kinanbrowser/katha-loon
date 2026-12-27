@@ -4,7 +4,7 @@ import { ic } from '../lib/icons.js';
 import { t } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can } from '../lib/state.js';
-import { btn, chip, select, table, skeletonRows, emptyState, money, toast, sumbar, dateCell, toneChip } from '../lib/ui.js';
+import { btn, chip, facet, table, skeletonRows, emptyState, money, toast, sumbar, dateCell, toneChip } from '../lib/ui.js';
 import { todayISO } from '../lib/fmt.js';
 import { pageHead, periodBar, defaultFrom, printDialog } from './common.js';
 import { zatcaChip } from './invoice.js';
@@ -12,15 +12,14 @@ import { zatcaChip } from './invoice.js';
 export async function render(host, ctx) {
   const notes = ctx.path.startsWith('/notes'); const base = notes ? '/notes' : '/invoices';
   const f = { q: '', status: ctx.query.status || '', inv_type: '', pay_status: ctx.query.pay_status || '', zatca: '', kind: '', from: ctx.query.from || defaultFrom(), to: ctx.query.to || todayISO() };
-  const all = html`${t('common.all')} — `;
   host.innerHTML = String(html`${pageHead({ title: t(notes ? 'nav.notes' : 'nav.invoices'), actions: can('invoices', 'create') && !notes ? btn(t('inv.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : notes ? html`<span class="hint">${t('inv.notes_hint')}</span>` : '' })}
   <div class="card"><div class="toolbar wrap">
     <div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('inv.search')}"></div>
     ${periodBar(f.from, f.to)}
-    ${select('status', ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status, { empty: all + t('common.status') })}
-    ${notes ? select('kind', ['credit', 'debit'].map(s => ({ value: s, label: t('doctypes.' + s) })), '', { empty: all + t('common.type') })
-      : html`${select('inv_type', ['standard', 'simplified'].map(s => ({ value: s, label: t('inv.' + s) })), '', { empty: all + t('inv.type') })}${select('pay_status', ['unpaid', 'partial', 'paid', 'overdue'].map(s => ({ value: s, label: t('inv.pay_' + s) })), f.pay_status, { empty: all + t('inv.payment') })}`}
-    ${select('zatca', ['local', 'pending', 'reported', 'cleared', 'rejected', 'warning'].map(s => ({ value: s, label: t('zt.st_' + s) })), '', { empty: all + 'ZATCA' })}
+    ${facet('status', t('common.status'), ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status)}
+    ${notes ? facet('kind', t('common.type'), ['credit', 'debit'].map(s => ({ value: s, label: t('doctypes.' + s) })), '')
+      : html`${facet('inv_type', t('inv.type'), ['standard', 'simplified'].map(s => ({ value: s, label: t('inv.' + s) })), '')}${facet('pay_status', t('inv.payment'), ['unpaid', 'partial', 'paid', 'overdue'].map(s => ({ value: s, label: t('inv.pay_' + s) })), f.pay_status)}`}
+    ${facet('zatca', 'ZATCA', ['local', 'pending', 'reported', 'cleared', 'rejected', 'warning'].map(s => ({ value: s, label: t('zt.st_' + s) })), '')}
   </div><div data-rows>${skeletonRows(8, 8)}</div><div data-sum></div></div>`);
   const load = async () => {
     const filters = { ...f, ...(notes ? { kinds: f.kind ? [f.kind] : ['credit', 'debit'] } : { kind: 'invoice' }) }; delete filters.kind; if (!notes) filters.kind = 'invoice';

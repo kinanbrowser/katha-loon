@@ -18,7 +18,7 @@ import { WIDGETS, layoutOf, saveLayout } from './dashboard.js';
 // Settings grouped by type (owner 2026-12-26). [key, icon, perm module]; a key starting with '/' is a link to that page.
 const GROUPS = [
   ['g_company', [['company', 'building', 'settings']]],
-  ['g_look', [['appearance', 'palette', 'settings'], ['dashboard', 'home', 'dashboard']]],
+  ['g_look', [['appearance', 'palette', 'settings'], ['dashboard', 'home', 'dashboard'], ['notifications', 'bell', 'settings']]],
   ['g_sales', [['sales', 'invoice', 'settings']]],
   ['g_stock', [['inventory', 'product', 'settings'], ['units', 'scale', 'settings'], ['item_categories', 'folder', 'products'], ['/warehouses', 'warehouse', 'settings']]],
   ['g_expenses', [['categories', 'tag', 'settings']]],
@@ -159,13 +159,13 @@ export async function render(host, ctx) {
     const edit = u => {
       u = u || { role: 'staff' }; const pm = u.permissions || rolePreset(u.role || 'staff');
       const o = formDrawer({ title: u.id ? u.name : t('set.new_user'), icon: 'shield-user', size: 'lg', body: html`<div class="grid2">${field(t('common.name'), input('name', u.name), { req: true })}${field(t('login.username'), input('username', u.username, { attrs: 'dir="ltr"' }), { req: true })}
-        ${field(t('set.role'), select('role', ['admin', 'accountant', 'staff'].map(r => ({ value: r, label: t('roles.' + r) })), u.role))}${field(u.id ? t('set.new_password') : t('login.password'), input('password', '', { type: 'password', attrs: 'dir="ltr" autocomplete="new-password"' }), { req: !u.id, hint: t('set.pw_hint') })}</div>
+        ${field(t('common.email'), input('email', u.email || '', { type: 'email', attrs: 'dir="ltr" autocomplete="email"' }))}${field(t('common.phone'), input('phone', u.phone || '', { type: 'tel', attrs: 'dir="ltr" autocomplete="tel"' }))}${field(t('set.role'), select('role', ['admin', 'accountant', 'staff'].map(r => ({ value: r, label: t('roles.' + r) })), u.role))}${field(u.id ? t('set.new_password') : t('login.password'), input('password', '', { type: 'password', attrs: 'dir="ltr" autocomplete="new-password"' }), { req: !u.id, hint: t('set.pw_hint') })}</div>
         <div class="field"><label>${check('custom', !!u.perms, t('set.perm_custom'))}</label><span class="hint">${t('set.perm_note')}</span></div>
         <div class="tbl-wrap" data-perms style="border:1px solid var(--border);border-radius:var(--r-md)"><table class="t perm-grid"><thead><tr><th></th>${['view', 'create', 'post', 'cancel', 'print'].map(a => html`<th>${t('perm.' + a)}</th>`)}</tr></thead><tbody>${PERM_MODULES.map(m => html`<tr><td>${t('nav.' + m)}</td>${['view', 'create', 'post', 'cancel', 'print'].map(a => html`<td><label class="check" style="justify-content:center"><input type="checkbox" data-skip name="p_${m}_${a}"${pm[m] && pm[m][a] ? raw(' checked') : ''}></label></td>`)}</tr>`)}</tbody></table></div>
         ${u.id ? html`<div class="row" data-skip>${btn(u.active ? t('common.deactivate') : t('common.activate'), { kind: u.active ? 'danger' : 'secondary', act: 'toggle', size: 'sm', icon: u.active ? 'x' : 'check' })}</div>` : ''}`,
         onSubmit: async (v, form) => {
           const perms = {}; if (v.custom) for (const m of PERM_MODULES) { perms[m] = {}; for (const a of ['view', 'create', 'post', 'cancel', 'print']) perms[m][a] = form.querySelector(`[name=p_${m}_${a}]`).checked; }
-          await call('users.save', { id: u.id, name: v.name, username: v.username, role: v.role, password: v.password || undefined, perms: v.custom ? perms : null }); toast('success', t('common.saved')); ctx.go('/settings/users');
+          await call('users.save', { id: u.id, name: v.name, username: v.username, email: v.email, phone: v.phone, role: v.role, password: v.password || undefined, perms: v.custom ? perms : null }); toast('success', t('common.saved')); ctx.go('/settings/users');
         } });
       o.el.addEventListener('change', e => { if (e.target.name === 'role') applyRolePreset(o.el, e.target.value); });
       o.el.addEventListener('click', async e => { if (e.target.closest('[data-act=toggle]')) { try { await call('users.setActive', { id: u.id, active: !u.active }); o.close(); ctx.go('/settings/users'); } catch (err) { toast('error', errMsg(err)); } } });

@@ -4,7 +4,7 @@ import { ic } from '../lib/icons.js';
 import { t, getLang } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can, prefs } from '../lib/state.js';
-import { btn, toneChip, field, input, check, toast, confirmDialog, emptyState, skeletonRows } from '../lib/ui.js';
+import { btn, toneChip, field, input, check, toast, menu, confirmDialog, emptyState, skeletonRows } from '../lib/ui.js';
 import { dateField } from '../lib/kit.js';
 import { fmtMoney, todayISO } from '../lib/fmt.js';
 import { pageHead, formDrawer } from './common.js';
@@ -22,7 +22,7 @@ export async function render(host, ctx) {
       ${list.map(a => html`<tr class="${a.is_group ? 'grp' : ''} ${a.active ? '' : 'is-cancelled'}" data-code="${a.code}"><td><span class="tr-ind" style="--d:${a.depth}">${a.has_children ? html`<button type="button" class="tr-tog ${open.has(a.code) || q ? 'open' : ''}" data-tog="${a.code}" aria-expanded="${open.has(a.code)}" aria-label="${nm(a)}">${raw(ic('chev-down', 'sm'))}</button>` : html`<span class="tr-sp"></span>`}<span class="mono faint">${a.code}</span> <span class="${a.is_group ? 'b' : ''}">${nm(a)}</span>${a.system ? html` <span class="faint xs">${raw(ic('lock', 'sm'))}</span>` : ''}</span></td>
         <td>${toneChip({ asset: 'info', liability: 'warning', equity: 'accent', income: 'success', expense: 'danger' }[a.type || TYPES[a.code[0]]] || 'neutral', t('coa.t_' + (a.type || TYPES[a.code[0]])))}</td>
         <td class="n mono">${a.debit ? fmtMoney(a.debit) : ''}</td><td class="n mono">${a.credit ? fmtMoney(a.credit) : ''}</td><td class="n mono ${a.is_group ? 'b' : ''}">${a.lines ? fmtMoney(a.balance) : html`<span class="faint">—</span>`}</td>
-        <td class="act">${a.is_group && can('accounts', 'create') ? html`<button class="btn btn-icon btn-ghost btn-sm" data-add="${a.id}" title="${t('coa.add_sub')}">${raw(ic('plus', 'sm'))}</button>` : ''}${can('accounts', 'edit') && !a.system ? html`<button class="btn btn-icon btn-ghost btn-sm" data-edit="${a.id}" title="${t('common.edit')}">${raw(ic('pen', 'sm'))}</button>` : ''}${!a.is_group && !a.lines && !a.system && !a.ref_id && can('accounts', 'cancel') ? html`<button class="btn btn-icon btn-ghost btn-sm" data-del="${a.id}" title="${t('common.delete')}">${raw(ic('trash', 'sm'))}</button>` : ''}</td></tr>`)}</tbody></table></div>` : emptyState('tree', t('common.no_results')));
+        <td class="act">${(a.is_group && can('accounts', 'create')) || (can('accounts', 'edit') && !a.system) || (!a.is_group && !a.lines && !a.system && !a.ref_id && can('accounts', 'cancel')) ? html`<button class="btn btn-icon btn-ghost btn-sm" data-amenu="${a.id}" data-tip="${t('common.actions')}" aria-label="${t('common.actions')}" aria-haspopup="menu">${raw(ic('more', 'sm'))}</button>` : ''}</td></tr>`)}</tbody></table></div>` : emptyState('tree', t('common.no_results')));
   };
   const load = async () => { rows = (await call('accounts.tree', { to })).map(a => ({ ...a, parent_code: a.parent_id ? null : null })); const byId = new Map(rows.map(a => [a.id, a])); rows.forEach(a => { a.parent_code = a.parent_id && byId.get(a.parent_id) ? byId.get(a.parent_id).code : null; }); draw(); };
   const drawer = (a, parent) => formDrawer({ title: a ? t('coa.edit') : t('coa.add_sub'), icon: 'tree', body: html`${parent ? html`<div class="hint">${t('coa.under')} <b class="mono">${parent.code}</b> ${nm(parent)}</div>` : ''}
@@ -31,9 +31,11 @@ export async function render(host, ctx) {
     onSubmit: async v => { await call('accounts.save', a ? { ...v, id: a.id } : { ...v, parent_id: parent.id }); toast('success', t('common.saved')); load(); } });
   host.addEventListener('click', async e => {
     const tg = e.target.closest('[data-tog]'); if (tg) { const c = tg.dataset.tog; if (open.has(c)) open.delete(c); else open.add(c); prefs.set('coa.open', [...open]); return draw(); }
-    const ad = e.target.closest('[data-add]'); if (ad) return drawer(null, rows.find(r => r.id === +ad.dataset.add));
-    const ed = e.target.closest('[data-edit]'); if (ed) return drawer(rows.find(r => r.id === +ed.dataset.edit));
-    const dl = e.target.closest('[data-del]'); if (dl && await confirmDialog({ title: t('common.delete'), body: t('confirm.delete_body'), tone: 'danger', icon: 'trash', ok: t('common.delete') })) { try { await call('accounts.delete', { id: +dl.dataset.del }); load(); } catch (err) { toast('error', errMsg(err)); } return; }
+    const am = e.target.closest('[data-amenu]'); if (am) { const a = rows.find(r => r.id === +am.dataset.amenu); const items = [];
+      if (a.is_group && can('accounts', 'create')) items.push({ icon: 'plus', label: t('coa.add_sub'), run: () => drawer(null, a) });
+      if (can('accounts', 'edit') && !a.system) items.push({ icon: 'pen', label: t('common.edit'), run: () => drawer(a) });
+      if (!a.is_group && !a.lines && !a.system && !a.ref_id && can('accounts', 'cancel')) { if (items.length) items.push('-'); items.push({ icon: 'trash', label: t('common.delete'), danger: true, run: async () => { if (await confirmDialog({ title: t('common.delete'), body: t('confirm.delete_body'), tone: 'danger', icon: 'trash', ok: t('common.delete') })) { try { await call('accounts.delete', { id: a.id }); load(); } catch (err) { toast('error', errMsg(err)); } } } }); }
+      return menu(am, items, { header: t('common.actions') }); }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'exp') { rows.filter(r => r.has_children).forEach(r => open.add(r.code)); prefs.set('coa.open', [...open]); draw(); }
     if (a.dataset.act === 'col') { open.clear(); prefs.set('coa.open', []); draw(); }

@@ -142,14 +142,22 @@ function saveCategory(core, x) {
 function listCategories(core, { all = false } = {}) { return require('./inventory').treeOrder(core.db.all(`SELECT * FROM expense_categories ${all ? '' : 'WHERE active=1'}`)); }
 
 // ---------- users ----------
-const PUBLIC_USER = 'id, username, name, role, role_id, perms, avatar, active, created_at, last_login, warehouses, boxes, hide_cost, locked_until, failed_attempts, prefs';
+const PUBLIC_USER = 'id, username, name, first_name, last_name, email, phone, role, role_id, perms, avatar, active, created_at, last_login, warehouses, boxes, hide_cost, locked_until, failed_attempts, prefs';
+// Contact fields for future login methods (owner 2026-12-27); stored only, auth unchanged.
+function contact(x) {
+  const email = V.str(x.email, 'email', { max: 120 }).trim().toLowerCase();
+  const phone = V.str(x.phone, 'phone', { max: 24 }).trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail('BAD_EMAIL', { field: 'email' });
+  if (phone && !/^\+?[0-9\s-]{7,20}$/.test(phone)) fail('BAD_PHONE', { field: 'phone' });
+  return { email: email || null, phone: phone || null };
+}
 function listUsers(core) { return core.db.all(`SELECT ${PUBLIC_USER} FROM users ORDER BY id`).map(u => ({ ...u, role_name: u.role_id ? core.db.val('SELECT name FROM roles WHERE id=?', [u.role_id]) : null })); }
 const jsonIds = (x, field) => (x === undefined || x === null || (Array.isArray(x) && !x.length) ? null : JSON.stringify(V.arr(x, field, { max: 100 }).map(v => V.id(v, field))));
 // ---------- custom roles ----------
 function permsInput(x) { if (!x) return null; V.obj(x); const perms = {}; for (const m of auth.MODULES) if (x[m]) { perms[m] = {}; for (const a of auth.ACTIONS) perms[m][a] = !!x[m][a]; } return perms; }
 function saveRole(core, x) {
   V.obj(x); const db = core.db;
-  const d = { name: V.str(x.name, 'name', { req: true, max: 60 }), base: V.oneOf(x.base, ['accountant', 'staff'], 'base', 'staff'), perms: JSON.stringify(permsInput(x.perms) || {}) };
+  const d = { name: V.str(x.name, 'name', { req: true, max: 60 }), base: V.oneOf(x.base, ['admin', 'accountant', 'staff'], 'base', 'staff'), perms: JSON.stringify(permsInput(x.perms) || {}) };
   return db.tx(() => {
     const id = x.id ? V.id(x.id, 'id') : null;
     const dup = db.get('SELECT id FROM roles WHERE name=?', [d.name]); if (dup && dup.id !== id) fail('DUPLICATE', { field: 'name' });
@@ -165,7 +173,7 @@ const listRoles = core => core.db.all('SELECT r.*, (SELECT COUNT(*) FROM users u
 function saveUser(core, x) {
   V.obj(x); const db = core.db;
   const d = { username: V.str(x.username, 'username', { req: true, max: 40 }).toLowerCase(), name: V.str(x.name, 'name', { req: true, max: 80 }), role: V.oneOf(x.role, ['admin', 'accountant', 'staff'], 'role'),
-    role_id: V.id(x.role_id, 'role_id', { req: false }), warehouses: jsonIds(x.warehouses, 'warehouses'), boxes: jsonIds(x.boxes, 'boxes'), hide_cost: V.bool(x.hide_cost) };
+    role_id: V.id(x.role_id, 'role_id', { req: false }), ...contact(x), warehouses: jsonIds(x.warehouses, 'warehouses'), boxes: jsonIds(x.boxes, 'boxes'), hide_cost: V.bool(x.hide_cost) };
   if (d.role_id) { const r = db.get('SELECT * FROM roles WHERE id=?', [d.role_id]) || fail('NOT_FOUND', { field: 'role_id' }); if (d.role === 'admin') d.role_id = null; else d.role = r.base; }
   if (!/^[a-z0-9._-]{3,40}$/.test(d.username)) fail('BAD_USERNAME', { field: 'username' });
   let perms = null;
@@ -177,11 +185,11 @@ function saveUser(core, x) {
     if (id) {
       const cur = db.get('SELECT * FROM users WHERE id=?', [id]) || fail('NOT_FOUND');
       if (cur.role === 'admin' && d.role !== 'admin' && db.val("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1") <= 1) fail('LAST_ADMIN');
-      db.run('UPDATE users SET username=?, name=?, role=?, role_id=?, perms=?, warehouses=?, boxes=?, hide_cost=? WHERE id=?', [d.username, d.name, d.role, d.role_id, perms ? JSON.stringify(perms) : null, d.warehouses, d.boxes, d.hide_cost, id]);
+      db.run('UPDATE users SET username=?, name=?, email=?, phone=?, role=?, role_id=?, perms=?, warehouses=?, boxes=?, hide_cost=? WHERE id=?', [d.username, d.name, d.email, d.phone, d.role, d.role_id, perms ? JSON.stringify(perms) : null, d.warehouses, d.boxes, d.hide_cost, id]);
       if (x.password) db.run('UPDATE users SET pass_hash=? WHERE id=?', [auth.hashPassword(x.password), id]);
       core.audit('update', 'user', id, { ...d, password_changed: !!x.password });
     } else {
-      id = db.insert('INSERT INTO users(username,name,role,role_id,perms,warehouses,boxes,hide_cost,pass_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [d.username, d.name, d.role, d.role_id, perms ? JSON.stringify(perms) : null, d.warehouses, d.boxes, d.hide_cost, auth.hashPassword(x.password), core.nowISO()]);
+      id = db.insert('INSERT INTO users(username,name,email,phone,role,role_id,perms,warehouses,boxes,hide_cost,pass_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [d.username, d.name, d.email, d.phone, d.role, d.role_id, perms ? JSON.stringify(perms) : null, d.warehouses, d.boxes, d.hide_cost, auth.hashPassword(x.password), core.nowISO()]);
       core.audit('create', 'user', id, d);
     }
     return id;
@@ -266,11 +274,13 @@ function publicUser(core, id) {
 }
 function updateProfile(core, x) {
   V.obj(x); const db = core.db; const me = core.user || fail('FORBIDDEN');
-  const name = V.str(x.name, 'name', { req: true, max: 80 });
+  const first = V.str(x.first_name, 'first_name', { max: 40 }).trim(), last = V.str(x.last_name, 'last_name', { max: 40 }).trim();
+  const name = (first || last) ? [first, last].filter(Boolean).join(' ') : V.str(x.name, 'name', { req: true, max: 80 });
+  const c = contact(x);
   let avatar = x.avatar === undefined ? undefined : V.str(x.avatar, 'avatar', { max: 400000 });
   if (avatar && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar)) fail('BAD_IMAGE');
   return db.tx(() => {
-    db.run('UPDATE users SET name=? WHERE id=?', [name, me.id]);
+    db.run('UPDATE users SET name=?, first_name=?, last_name=?, email=?, phone=? WHERE id=?', [name, first || null, last || null, c.email, c.phone, me.id]);
     if (avatar !== undefined) db.run('UPDATE users SET avatar=? WHERE id=?', [avatar || null, me.id]);
     if (x.new_password) {
       const cur = db.get('SELECT pass_hash FROM users WHERE id=?', [me.id]);

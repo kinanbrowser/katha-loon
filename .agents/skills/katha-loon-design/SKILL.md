@@ -11,6 +11,10 @@ description: نظام تصميم KTHA LOON المنقول من next-shadcn-dashb
 [Kiranism/next-shadcn-dashboard-starter](https://github.com/Kiranism/next-shadcn-dashboard-starter)
 (MIT — الإسناد في `THIRD_PARTY_NOTICES.md`) كقيم وتوكنز وأنماط، **لا** ككود React/Next.
 
+> **قاعدة ثابتة من سامي:** كل تعديل يطلبه يُعمَّم على البرنامج كله، لا على
+> الموضع المعروض في اللقطة فقط («في كل البرنامج التعديلات اللي اطلبها
+> تكون معممه لكل البرنامج»). قبل التسليم دقّق كل المواضع المشابهة.
+
 ## قواعد لا تُكسر (قرارات المالك)
 
 1. **الخطوط ثابتة**: IBM Plex Sans Arabic المضمّن (`src/renderer/fonts/`)، لا خطوط
@@ -251,9 +255,9 @@ Light Green · Zen (بيج دافئ) · Astro Vista (برتقالي/أزرق).
   Emerald/Clay/Mono عبر `paletteName` في `js/lib/palettes.js`)؛ المعرفات
   الداخلية `whatsapp/claude/vercel` ثابتة حتى لا تنكسر التفضيلات المحفوظة،
   والإسناد في `THIRD_PARTY_NOTICES.md` يبقى كما هو.
-- البحث في الشريط العلوي حقل حقيقي: كتابة مباشرة ونتائج حية مجمعة تحته
-  (نفس بيانات `search.query` والأوامر)، أسهم/Enter/Esc، وCtrl+K يركّز
-  الحقل — لا زر يفتح قائمة.
+- البحث في الشريط العلوي زرّ مقصود التصميم: يفتح لوحة الأوامر
+  (command palette) بالنقر أو Ctrl+K، وبحث الصفحات/الجداول حقول
+  كتابة مباشرة داخل أشرطة أدواتها.
 - التلميحات كلها بسطح popover وحدّ ملوّن بأساسي السمة المختارة.
 - تلميح الرسوم البيانية منقول من `ChartTooltipContent` في الستارتر
   (مؤشر `dashed`): سطح popover مستدير، عنوان الفئة، صف لكل سلسلة
@@ -280,3 +284,22 @@ Light Green · Zen (بيج دافئ) · Astro Vista (برتقالي/أزرق).
   تلقائيًا من `js/lib/role-presets.js` (مرآة واجهة لـ`ROLE_DEFAULTS` في
   `src/core/auth.js` — التهيئة للعرض فقط، والفرض يبقى في core، ويمكن
   التعديل بعدها يدويًا).
+
+- نمط جداول البيانات (من الستارتر، جولة 7): إجراءات الصف المتعددة تُجمَع
+  في زر ⋯ واحد يفتح قائمة «إجراءات» بأيقونة+تسمية، والحذف/الإلغاء
+  أحمر في النهاية بعد فاصل (إجراء وحيد يبقى زرًا مباشرًا)؛ فلاتر
+  الأشرطة أزرار `facet()` متقطعة الحد بعلامة + وشارة قيمة، تفتح
+  منبثقة بحث وخيارات بعلامة صح؛ زر «عرض» فوق الجدول يفتح أعمدة
+  قابلة للبحث والإظهار/الإخفاء وإعادة الترتيب (تُحفظ لكل مستخدم)؛
+  ترقيم صفحات أسفل الجدول (صفوف في الصفحة 10/20/50/100، صفحة س من
+  ص، أولى/سابقة/تالية/أخيرة) والمجاميع دائمًا على كامل المجموعة
+  المفلترة لا الصفحة؛ التنبيهات مكدّسة بسطح popover وأيقونة حالة،
+  و`toastLoading()` يتحول في مكانه لنجاح/خطأ للعمليات غير المتزامنة.
+
+## Round 7 additions (owner 2026-12-27)
+- Data tables: row actions consolidate into one ⋯ Actions menu (destructive red, last, after separator); faceted filter buttons (dashed + badge + searchable checkmark popover); «عرض» column visibility; pagination footer (totals over full filtered set). Topbar search is a button opening the command palette (intentional).
+- Selected = strong accent; hover clearly lighter; adjacent highlights separated by 1–2px gaps, program-wide.
+- No auto text-selection in combobox/search fields on open/focus.
+- Notifications center: topbar bell + badge, alerts derived live from real records only (overdue/due work orders, overdue invoices, low stock), per-user read state + category toggles in Settings → Notifications.
+- Profile: avatar hover camera overlay, dirty-state save, email + phone fields (stored for future login methods; auth flow unchanged). Starter profile fields without backend (bio/website/connected accounts) are skipped, not invented.
+- Every effect/radius/shadow derives from theme tokens (--r-*, --shadow-*, --accent*): switching palette changes roundness/sharpness everywhere; never hard-code radius or button styles.

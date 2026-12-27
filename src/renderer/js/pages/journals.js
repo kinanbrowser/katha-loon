@@ -4,14 +4,14 @@ import { ic } from '../lib/icons.js';
 import { t } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can } from '../lib/state.js';
-import { btn, chip, toneChip, select, table, skeletonRows, emptyState, money, toast, sumbar, dateCell } from '../lib/ui.js';
+import { btn, chip, toneChip, facet, table, skeletonRows, emptyState, money, toast, sumbar, dateCell } from '../lib/ui.js';
 import { todayISO } from '../lib/fmt.js';
 import { pageHead, periodBar, readPeriod, defaultFrom, printDialog } from './common.js';
 
 export async function render(host, ctx) {
   const f = { q: '', status: '', from: defaultFrom(), to: todayISO() };
   host.innerHTML = String(html`${pageHead({ title: t('nav.journals'), actions: can('journals', 'create') ? btn(t('jv.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : '' })}
-  <div class="card"><div class="toolbar wrap"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('common.search')}…"></div>${periodBar(f.from, f.to)}${select('status', ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '', { empty: t('common.all') + ' — ' + t('common.status') })}</div>
+  <div class="card"><div class="toolbar wrap"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('common.search')}…"></div>${periodBar(f.from, f.to)}${facet('status', t('common.status'), ['draft', 'posted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '')}</div>
   <div data-rows>${skeletonRows(6, 6)}</div><div data-sum></div></div>`);
   const load = async () => {
     const rows = await call('docs.list', { type: 'journal', filters: Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')) });

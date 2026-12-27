@@ -3,7 +3,7 @@ import { ic } from '../lib/icons.js';
 import { t } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can } from '../lib/state.js';
-import { btn, chip, select, table, skeletonRows, emptyState, money, dateCell, toast, sumbar } from '../lib/ui.js';
+import { btn, chip, facet, table, skeletonRows, emptyState, money, dateCell, toast, sumbar } from '../lib/ui.js';
 import { fmtMoney, greg, todayISO } from '../lib/fmt.js';
 import { pageHead, periodBar, printDialog } from './common.js';
 
@@ -11,7 +11,7 @@ export async function render(host, ctx) {
   const f = { q: '', status: '', from: '', to: '' };
   host.innerHTML = String(html`${pageHead({ title: t('qt.title'), actions: can('quotations', 'create') ? btn(t('qt.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : '' })}
   <div class="card"><div class="toolbar"><div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('common.search')}…"></div>
-    ${select('status', ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '', { empty: t('common.all') + ' — ' + t('common.status') })}${periodBar('', '')}<span class="grow"></span>${can('reports', 'view') ? btn(t('rep.quotations'), { icon: 'chart', act: 'report', size: 'sm' }) : ''}</div>
+    ${facet('status', t('common.status'), ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted', 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), '')}${periodBar('', '')}<span class="grow"></span>${can('reports', 'view') ? btn(t('rep.quotations'), { icon: 'chart', act: 'report', size: 'sm' }) : ''}</div>
   <div data-rows>${skeletonRows(8, 6)}</div><div data-sum></div></div>`);
   const today = todayISO();
   const load = async () => {

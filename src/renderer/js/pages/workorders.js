@@ -5,7 +5,7 @@ import { ic } from '../lib/icons.js';
 import { t } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { can, prefs } from '../lib/state.js';
-import { btn, chip, toneChip, select, skeletonRows, emptyState, money, dateCell, toast, sumbar, overlay, check } from '../lib/ui.js';
+import { btn, chip, toneChip, select, facet, menu, skeletonRows, emptyState, money, dateCell, toast, sumbar, overlay, check } from '../lib/ui.js';
 import { fmtMoney, todayISO, greg } from '../lib/fmt.js';
 import { sortable } from '../lib/dnd.js';
 import { comboValue } from '../lib/kit.js';
@@ -24,8 +24,7 @@ export function sortRows(rows, key, dir) {
   return dir === 'desc' ? s.reverse() : s;
 }
 
-const wbtn = (k, icn, lbl, id) => `<button type="button" class="btn btn-icon btn-ghost btn-sm" data-wact="${k}" data-wid="${id}" data-tip="${t(lbl)}" aria-label="${t(lbl)}">${ic(icn, 'sm')}</button>`;
-const wact = r => `<div class="ract">${wbtn('open', 'eye', 'common.open', r.id)}${can('work_orders', 'print') ? wbtn('print', 'printer', 'common.print', r.id) : ''}</div>`;
+const wact = r => `<div class="ract"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-wmenu="${r.id}" data-tip="${t('common.actions')}" aria-label="${t('common.actions')}" aria-haspopup="menu">${ic('more', 'sm')}</button></div>`;
 export async function render(host, ctx) {
   const f = { q: '', status: ctx.query.status || '', employee_id: '', priority: '', late: false, from: '', to: '' };
   let view = ctx.query.status ? 'list' : prefs.get('wo.view', 'board');
@@ -35,11 +34,11 @@ export async function render(host, ctx) {
   host.innerHTML = String(html`${pageHead({ title: t('wo.title'), actions: html`<div class="seg" data-view role="radiogroup"><button type="button" data-v="board" class="${view === 'board' ? 'on' : ''}">${raw(ic('board', 'sm'))}${t('wo.board')}</button><button type="button" data-v="list" class="${view === 'list' ? 'on' : ''}">${raw(ic('list', 'sm'))}${t('wo.list')}</button></div>${can('work_orders', 'create') ? btn(t('wo.new'), { kind: 'primary', icon: 'plus', act: 'new' }) : ''}` })}
   <div class="card" style="margin-bottom:var(--s4)"><div class="toolbar wrap" style="border-bottom:0">
     <div class="ibox"><span class="adorn">${raw(ic('search', 'sm'))}</span><input name="q" placeholder="${t('common.search')}…"></div>
-    <span data-stf>${view === 'list' ? select('status', [...LANES, 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status, { empty: t('common.all') + ' — ' + t('common.status') }) : ''}</span>
-    ${select('employee_id', emps.map(e => ({ value: e.id, label: e.name })), '', { empty: t('common.all') + ' — ' + t('common.employee') })}
-    ${select('priority', Object.keys(PRIO).map(p => ({ value: p, label: t('priority.' + p) })), '', { empty: t('common.all') + ' — ' + t('priority.label') })}
+    <span data-stf>${view === 'list' ? facet('status', t('common.status'), [...LANES, 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status) : ''}</span>
+    ${facet('employee_id', t('common.employee'), emps.map(e => ({ value: e.id, label: e.name })), '')}
+    ${facet('priority', t('priority.label'), Object.keys(PRIO).map(p => ({ value: p, label: t('priority.' + p) })), '')}
     ${periodBar('', '')}${check('late', false, t('wo.overdue_only'))}<span class="grow"></span>
-    <div class="row" style="gap:var(--s15)"><span class="faint xs">${t('wo.sort_by')}</span>${select('sort', SORTS.map(s => ({ value: s, label: t('wo.sort_' + s) })), sort, {})}<button type="button" class="btn btn-icon btn-sm" data-act="dir" title="${t(dir === 'asc' ? 'wo.asc' : 'wo.desc')}">${raw(ic(dir === 'asc' ? 'arrow-up' : 'arrow-down', 'sm'))}</button></div>
+    <div class="row" style="gap:var(--s15)"><span class="faint xs">${t('wo.sort_by')}</span>${facet('sort', t('wo.sort_by'), SORTS.map(s => ({ value: s, label: t('wo.sort_' + s) })), sort)}<button type="button" class="btn btn-icon btn-sm" data-act="dir" title="${t(dir === 'asc' ? 'wo.asc' : 'wo.desc')}">${raw(ic(dir === 'asc' ? 'arrow-up' : 'arrow-down', 'sm'))}</button></div>
   </div></div><div data-body>${skeletonRows(8, 6)}</div>`);
   const bodyEl = $('[data-body]', host);
 
@@ -104,8 +103,8 @@ export async function render(host, ctx) {
     if (n in f) { f[n] = e.target.value; reload(); }
   });
   host.addEventListener('click', e => {
-    const wa = e.target.closest('[data-wact]'); if (wa) { e.stopPropagation(); if (wa.dataset.wact === 'print') return printDialog('work_order', { id: +wa.dataset.wid }); return ctx.go('/work-orders/' + wa.dataset.wid); }
-    const v = e.target.closest('[data-view] button'); if (v) { view = v.dataset.v; prefs.set('wo.view', view); $$('[data-view] button', host).forEach(b => b.classList.toggle('on', b === v)); $('[data-stf]', host).innerHTML = view === 'list' ? String(select('status', [...LANES, 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status, { empty: t('common.all') + ' — ' + t('common.status') })) : ''; if (view === 'board') f.status = ''; return load(); }
+    const wm = e.target.closest('[data-wmenu]'); if (wm) { e.stopPropagation(); const id = +wm.dataset.wmenu; return menu(wm, [{ icon: 'eye', label: t('common.open'), run: () => ctx.go('/work-orders/' + id) }, ...(can('work_orders', 'print') ? [{ icon: 'printer', label: t('common.print'), run: () => printDialog('work_order', { id }) }] : [])], { header: t('common.actions') }); }
+    const v = e.target.closest('[data-view] button'); if (v) { view = v.dataset.v; prefs.set('wo.view', view); $$('[data-view] button', host).forEach(b => b.classList.toggle('on', b === v)); $('[data-stf]', host).innerHTML = view === 'list' ? String(facet('status', t('common.status'), [...LANES, 'cancelled'].map(s => ({ value: s, label: t('status.' + s) })), f.status)) : ''; if (view === 'board') f.status = ''; return load(); }
     const tk = e.target.closest('[data-tasks]'); if (tk) { e.stopPropagation(); return checklist(+tk.dataset.tasks); }
     const sb = e.target.closest('[data-sort]'); if (sb) { const k = sb.dataset.sort; if (sort === k) dir = dir === 'asc' ? 'desc' : 'asc'; else { sort = k; dir = 'asc'; } prefs.set('wo.sort', sort); prefs.set('wo.dir', dir); comboValue(host, 'sort', sort, t('wo.sort_' + sort)); return drawList(); }
     const a = e.target.closest('[data-act]');
