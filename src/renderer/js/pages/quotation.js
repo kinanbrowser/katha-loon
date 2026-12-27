@@ -8,10 +8,11 @@ import { btn, chip, field, input, textarea, select, dateInput, check, wireForm, 
 import { fmtMoney, todayISO, addDays } from '../lib/fmt.js';
 import { pageHead, printDialog } from './common.js';
 import { itemsEditor, readItems, wireItems, totals, totalsBox } from './items.js';
+import { appointmentSection } from '../lib/cal.js';
 
 export async function render(host, ctx) {
   const isNew = ctx.params[0] === 'new';
-  const q = isNew ? { date: todayISO(), valid_until: addDays(todayISO(), S.settings.quotation_validity_days || 15), vat_enabled: 1, items: [], status: 'draft', vat_rate: S.settings.vat_rate, terms: getLang() === 'en' ? S.settings.quotation_terms_en : S.settings.quotation_terms_ar } : await call('qt.get', { id: +ctx.params[0] });
+  const q = isNew ? { date: ctx.query.date || todayISO(), valid_until: addDays(ctx.query.date || todayISO(), S.settings.quotation_validity_days || 15), vat_enabled: 1, items: [], status: 'draft', vat_rate: S.settings.vat_rate, terms: getLang() === 'en' ? S.settings.quotation_terms_en : S.settings.quotation_terms_ar } : await call('qt.get', { id: +ctx.params[0] });
   const customers = await call('customers.list', {}).catch(() => []);
   const rate = q.vat_rate; const editable = can('quotations', 'create') && ['draft', 'sent'].includes(q.status); const ro = !editable; let dirty = false;
   const vatOn = () => !!$('[name=vat_enabled]', host)?.checked;
@@ -27,6 +28,8 @@ export async function render(host, ctx) {
       ${itemsEditor(q.items, { ro, vatOn: !!q.vat_enabled, rate })}
       <div class="row" style="align-items:flex-start;border-top:1px solid var(--border)"><div class="grow" style="padding:var(--s4) var(--s5)">${field(t('qt.terms'), textarea('terms', q.terms, { disabled: ro, rows: 4 }), { name: 'terms' })}</div><div data-totals>${totalsBox(totals(q.items, rate, !!q.vat_enabled), rate, 'qt.' + (q.id || 'new'))}</div></div></div>
   </div>`);
+  const appt = appointmentSection({ entityType: 'quotation', entityId: q.id || null, kinds: ['followup', 'delivery', 'payment', 'general'], editable });
+  host.querySelector('.col').append(appt.el);
   const form = $('[data-form]', host), itemsCard = $('[data-items-card]', host);
   if (!ro) {
     wireForm(form, name => { dirty = true; if (name === 'customer_id') { const c = customers.find(x => String(x.id) === $('[name=customer_id]', form).value); if (c) { for (const [k, v] of [['customer_name', c.name], ['customer_phone', c.phone], ['customer_vat', c.vat_no]]) { const i = $(`[name=${k}]`, form); if (i && v) i.value = v; } } } });
@@ -37,7 +40,7 @@ export async function render(host, ctx) {
     const v = readForm(form); const it = readItems(itemsCard);
     if (it.error) { showError(itemsCard, it.error); return; }
     await busy(b, async () => {
-      try { const id = await call('qt.save', { ...v, id: q.id, valid_until: v.valid_until || null, terms: $('[name=terms]', itemsCard).value, vat_enabled: vatOn(), items: it.items }); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/quotations/' + id); }
+      try { const id = await call('qt.save', { ...v, id: q.id, valid_until: v.valid_until || null, terms: $('[name=terms]', itemsCard).value, vat_enabled: vatOn(), items: it.items }); await appt.save(id); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/quotations/' + id); }
       catch (e) { showError(e.params?.field === 'items' ? itemsCard : form, e); }
     });
   };

@@ -368,6 +368,26 @@ ALTER TABLE users ADD COLUMN phone TEXT;
 ALTER TABLE users ADD COLUMN first_name TEXT;
 ALTER TABLE users ADD COLUMN last_name TEXT;
 ` },
+  { version: 6, name: 'calendar tasks', sql: `
+CREATE TABLE tasks (
+  id INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, title TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('backlog','todo','in_progress','done','canceled')),
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low','medium','high')),
+  labels TEXT NOT NULL DEFAULT '[]', assignee_id INTEGER REFERENCES users(id),
+  due_date TEXT, due_time TEXT, remind_days INTEGER NOT NULL DEFAULT 1, color TEXT,
+  linked_type TEXT, linked_id INTEGER, completed_at TEXT,
+  created_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL, updated_at TEXT);
+CREATE INDEX ix_tasks_due ON tasks(due_date);
+CREATE INDEX ix_tasks_assignee ON tasks(assignee_id, status);
+CREATE TABLE appointments (
+  id INTEGER PRIMARY KEY, entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('payment','delivery','followup','salary','general')),
+  date TEXT NOT NULL, time TEXT, color TEXT, comment TEXT NOT NULL DEFAULT '',
+  remind_days INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','cancelled')),
+  created_by INTEGER REFERENCES users(id), created_at TEXT NOT NULL, updated_at TEXT);
+CREATE INDEX ix_appt_entity ON appointments(entity_type, entity_id);
+CREATE INDEX ix_appt_date ON appointments(date, status);
+` },
 ];
 
 function migrate(store, now) {

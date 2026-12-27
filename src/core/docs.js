@@ -362,6 +362,7 @@ function deleteDraft(core, type, id) {
     if (d.status !== 'draft') fail('IMMUTABLE');
     if (t.beforeDelete) t.beforeDelete(core, d);
     db.run(`DELETE FROM ${t.table} WHERE id=?`, [d.id]);
+    try { db.run("UPDATE appointments SET status='cancelled',updated_at=? WHERE entity_type=? AND entity_id=? AND status='open'", [core.nowISO(), type, d.id]); } catch (_) { /* pre-v6 */ }
     core.audit('delete_draft', type, d.id);
   });
 }
@@ -405,6 +406,7 @@ function cancel(core, type, id, reason) {
     db.run(`UPDATE ${t.table} SET status='cancelled', reversal_entry_id=?, cancelled_by=?, cancelled_at=?, cancel_reason=? WHERE id=? AND status='posted'`, [rid, core.userId(), core.nowISO(), reason, d.id]);
     if (db.changes() !== 1) fail('CONCURRENT_CHANGE');
     if (t.afterCancel) t.afterCancel(core, d, date);
+    try { db.run("UPDATE appointments SET status='cancelled',updated_at=? WHERE entity_type=? AND entity_id=? AND status='open'", [core.nowISO(), type, d.id]); } catch (_) { /* pre-v6 */ }
     core.audit('cancel', type, d.id, { number: d.number, reason, reversal_entry_id: rid });
     return { id: d.id, reversal_entry_id: rid };
   });

@@ -35,7 +35,7 @@ const GROUPS = [
 ];
 const SECTIONS = [...USER_GROUPS, ...GROUPS].flatMap(([, it]) => it).filter(([k]) => !k.startsWith('/'));
 const USER_SECS = new Set(USER_GROUPS.flatMap(([, it]) => it).map(([k]) => k));
-const PERM_MODULES = ['dashboard', 'work_orders', 'quotations', 'receipts', 'payments', 'expenses', 'cashboxes', 'suppliers', 'employees', 'advances', 'payroll', 'reports', 'settings', 'users'];
+const PERM_MODULES = ['dashboard', 'calendar', 'tasks', 'work_orders', 'quotations', 'receipts', 'payments', 'expenses', 'cashboxes', 'suppliers', 'employees', 'advances', 'payroll', 'reports', 'settings', 'users'];
 
 export async function render(host, ctx) {
   const sec = ctx.params[0];

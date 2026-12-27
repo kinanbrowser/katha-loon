@@ -10,7 +10,7 @@ import { float } from './float.js';
 import { toast } from './ui.js';
 
 const key = () => 'notify.' + (S.user?.id ?? 'anon');
-export const notifyPrefs = () => ({ read: [], cats: { wo: true, inv: true, stock: true }, seen: null, ...prefs.get(key(), {}) });
+export const notifyPrefs = () => ({ read: [], cats: { wo: true, inv: true, stock: true, task: true, pay: true }, seen: null, ...prefs.get(key(), {}) });
 const save = p => prefs.set(key(), p);
 let items = [], firstLoad = true;
 
@@ -27,6 +27,18 @@ export async function refreshNotifications(go) {
       if (r.pay_status === 'overdue') out.push({ id: 'inv' + r.id, cat: 'inv', icon: 'invoice', tone: 'danger', title: t('notify.inv_overdue'), detail: `${r.number} · ${r.buyer_name || ''} · ${t('notify.remaining')} ${fmtMoney(r.remaining)}`, time: r.due_date || r.date, route: '/invoices/' + r.id });
     if (p.cats.stock && can('products', 'view')) for (const r of await call('products.list', { low: true }))
       out.push({ id: 'stk' + r.id, cat: 'stock', icon: 'alert', tone: 'warning', title: t('notify.low_stock'), detail: `${r.name_ar || r.name_en || r.sku} · ${fmtQty(r.stock_qty)} / ${fmtQty(r.min_stock)}`, time: today, route: '/products/' + r.id });
+    if (p.cats.task || p.cats.pay) for (const e of await call('calendar.alerts')) {
+      const isTask = e.type === 'task' || e.type === 'appointment';
+      if (isTask && !p.cats.task) continue;
+      if (!isTask && !p.cats.pay) continue;
+      if (e.type === 'work_order_due' || e.type === 'invoice_due') continue; // already covered above
+      const overdue = e.date < today;
+      out.push({ id: 'cal' + e.key, cat: isTask ? 'task' : 'pay', icon: isTask ? 'check-circle' : 'calendar',
+        tone: overdue ? 'danger' : 'warning',
+        title: t(isTask ? (overdue ? 'notify.task_overdue' : 'notify.task_due') : e.type === 'vat_return' ? 'cal.t_vat_return' : e.type === 'salary_due' ? 'notify.salary_due' : overdue ? 'notify.pay_overdue' : 'notify.pay_due'),
+        detail: `${t('cal.t_' + e.type)}${e.number ? ' · ' + e.number : ''}${e.party ? ' · ' + e.party : ''}${e.note ? ' · ' + String(e.note).slice(0, 60) : ''}`,
+        time: e.date, route: e.route });
+    }
   } catch (_) { /* offline/perm: keep previous */ return items; }
   items = out.sort((a, b) => String(a.time).localeCompare(String(b.time)));
   const ids = items.map(i => i.id);

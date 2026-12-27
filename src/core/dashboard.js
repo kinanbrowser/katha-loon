@@ -89,6 +89,7 @@ function search(core, q) {
   add('invoice', db.all(`SELECT s.id, s.number, s.buyer_name AS title, s.kind AS sub, s.status, s.total AS amount FROM sales_invoices s WHERE ${N(['s.number', 's.buyer_name', 's.memo'])} OR s.uuid=?2 ORDER BY id DESC LIMIT 12`, [like, q]));
   add('customer', db.all(`SELECT id, code AS number, name AS title, COALESCE(phone, vat_no) AS sub FROM customers WHERE ${N(['name', 'name_en', 'code', 'phone', 'vat_no'])} LIMIT 10`, [like]));
   add('product', db.all(`SELECT id, sku AS number, name_ar AS title, barcode AS sub FROM products WHERE ${N(['name_ar', 'name_en', 'sku'])} OR barcode=?2 LIMIT 10`, [like, q]));
+  try { add('task', db.all(`SELECT id, number, title, status FROM tasks WHERE ${N(['number', 'title', 'notes'])} ORDER BY id DESC LIMIT 10`, [like])); } catch (_) { /* pre-v6 */ }
   add('employee', db.all(`SELECT id, code AS number, name AS title, job AS sub FROM employees WHERE ${N(['name', 'code', 'phone'])} LIMIT 10`, [like]));
   return out.slice(0, 100);
 }

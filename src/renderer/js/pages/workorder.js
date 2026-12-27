@@ -7,12 +7,13 @@ import { btn, chip, field, input, textarea, select, dateInput, check, wireForm, 
 import { fmtMoney, todayISO, addDays, greg, dateTime } from '../lib/fmt.js';
 import { pageHead, auditCard, printDialog, attachmentsCard, statusTrack, wireTrack } from './common.js';
 import { itemsEditor, readItems, wireItems, totals, totalsBox } from './items.js';
+import { appointmentSection } from '../lib/cal.js';
 
 const PIPE = ['new', 'design', 'printing', 'installation', 'delivered'];
 export async function render(host, ctx) {
   const isNew = ctx.params[0] === 'new';
   const [emps, w] = await Promise.all([call('employees.list', {}), isNew ? null : call('wo.get', { id: +ctx.params[0] })]);
-  const d = w || { date: todayISO(), due_date: addDays(todayISO(), 7), priority: 'normal', vat_enabled: 1, items: [], status: 'new', vat_rate: S.settings.vat_rate };
+  const d = w || { date: ctx.query.date || todayISO(), due_date: addDays(ctx.query.date || todayISO(), 7), priority: 'normal', vat_enabled: 1, items: [], status: 'new', vat_rate: S.settings.vat_rate };
   const rate = d.vat_rate; const editable = can('work_orders', 'create') && !['delivered', 'cancelled'].includes(d.status);
   const ro = !editable; let dirty = false;
   const vatOn = () => !!($('[name=vat_enabled]', host)?.checked ?? d.vat_enabled);
@@ -47,6 +48,8 @@ export async function render(host, ctx) {
         ${itemsEditor(d.items, { ro, vatOn: !!d.vat_enabled, rate })}<div data-totals style="border-top:1px solid var(--border)">${totalsBox(totals(d.items, rate, !!d.vat_enabled), rate, 'wo.' + (d.id || 'new'))}</div></div>
   ${!isNew && d.log.length ? html`<div class="card" style="margin-top:var(--s4)"><div class="card-h"><h3>${raw(ic('clock', 'sm'))}${t('wo.log')}</h3></div><div class="card-b">${statusTrack(d.log)}</div></div>` : ''}`);
   wireTrack(host);
+  const appt = appointmentSection({ entityType: 'work_order', entityId: d.id || null, kinds: ['delivery', 'payment', 'followup', 'general'], editable });
+  host.querySelector('.col').append(appt.el);
   const form = $('[data-form]', host), itemsCard = $('[data-items-card]', host);
   if (!isNew) $('[data-side]', host).append(await attachmentsCard('work_order', d.id, { editable: editable || d.status === 'delivered' }));
   if (!ro) {
@@ -59,7 +62,7 @@ export async function render(host, ctx) {
     if (it.error) { showError(itemsCard, it.error); it.error.el?.focus(); return; }
     const payload = { ...v, id: d.id, employee_id: +v.employee_id || null, due_date: v.due_date || null, vat_enabled: vatOn(), items: it.items };
     await busy(button, async () => {
-      try { const id = await call('wo.save', payload); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/work-orders/' + id); }
+      try { const id = await call('wo.save', payload); await appt.save(id); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/work-orders/' + id); }
       catch (e) { if (e.params?.field === 'items') showError(itemsCard, e); else showError(form, e); }
     });
   };

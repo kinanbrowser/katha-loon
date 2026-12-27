@@ -93,7 +93,7 @@ export async function render(host, ctx) {
   };
   const mayPrint = can('reports', 'print'), mayExport = can('reports', 'export');
   host.innerHTML = String(html`${pageHead({ crumbs: [{ label: t('rep.title'), href: '/reports' }, { label: t('reports.cat.' + meta.category), href: '/reports?cat=' + meta.category }], title: t('reports.' + name),
-    actions: html`${mayExport ? html`${btn(t('rv.excel'), { icon: 'download', act: 'xlsx' })}${btn(t('rv.csv'), { icon: 'download', act: 'csv' })}` : ''}${mayPrint ? btn(t('rv.preview'), { kind: 'primary', icon: 'printer', act: 'print' }) : ''}` })}
+    actions: html`${name === 'vat_return' && can('reports', 'edit') ? btn(t('cal.vat_mark_filed'), { icon: 'check-circle', act: 'vat-filed' }) : ''}${mayExport ? html`${btn(t('rv.excel'), { icon: 'download', act: 'xlsx' })}${btn(t('rv.csv'), { icon: 'download', act: 'csv' })}` : ''}${mayPrint ? btn(t('rv.preview'), { kind: 'primary', icon: 'printer', act: 'print' }) : ''}` })}
   <div class="card rv"><div class="rv-filters"><span class="rv-ico">${raw(ic(REP_ICON[name] || 'chart', 'sm'))}</span>${need.map(ctrl)}</div><div data-out>${skeletonRows(8, 6)}</div></div>`);
   wireForm(host, (nm, v, hid) => { if (hid.closest('.seg')) hid.dispatchEvent(new Event('change', { bubbles: true })); }); // only segmented controls need a change event; combobox/date hiddens already fire one (re-dispatching looped)
   for (const n of need) if (LISTS[n.k]) setCombo(host, LISTS[n.k][0], { options: opts[n.k] });
@@ -158,6 +158,8 @@ export async function render(host, ctx) {
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'print') printDialog('report', { name, params: params(), title: t('reports.' + name) });
     if (a.dataset.act === 'xlsx' || a.dataset.act === 'csv') exp(a.dataset.act);
+    if (a.dataset.act === 'vat-filed') { const per = params().period; if (!per) return toast('error', t('cal.t_vat_return'));
+      call('calendar.vatFiled', { period: per, filed: true }).then(() => toast('success', t('cal.vat_filed'))).catch(e => toast('error', errMsg(e))); }
   });
   await run();
   return { onPrint: () => mayPrint && printDialog('report', { name, params: params(), title: t('reports.' + name) }) };

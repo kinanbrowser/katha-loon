@@ -9,6 +9,7 @@ import { fmtMoney, todayISO, curPeriod, splitInclusive, divRound, monthName, gre
 import { pageHead, journalCard, auditCard, printDialog, attachmentsCard, periodBar, defaultFrom } from './common.js';
 import { DOC_ROUTE } from '../nav.js';
 import { nf } from '../lib/numflow.js';
+import { appointmentSection } from '../lib/cal.js';
 const MODULE = { receipt: 'receipts', payment: 'payments', expense: 'expenses', bill: 'suppliers', transfer: 'cashboxes', opening: 'cashboxes', advance: 'advances' };
 const TITLE = { receipt: 'rv.doc', payment: 'pv.doc', expense: 'ex.doc', bill: 'sup.bill', transfer: 'cb.transfer', opening: 'cb.opening', advance: 'adv.doc' };
 const LIST_TITLE = { receipt: 'rv.title', payment: 'pv.title', expense: 'ex.title', advance: 'adv.title', bill: 'sup.bills' };
@@ -333,7 +334,7 @@ export async function renderDoc(host, ctx) {
     if (type === 'receipt' && st.doc.employee_id) st.lists.advances = await call('advances.open', { employee_id: st.doc.employee_id }).catch(() => []);
     if (type === 'payment' && st.doc.payroll_line_id && !st.lists.unpaid.find(l => l.id === st.doc.payroll_line_id)) st.lists.unpaid.push({ id: st.doc.payroll_line_id, period: st.doc.payroll_period, name: st.doc.employee_name || st.doc.paid_to, net: st.doc.payroll_net, remaining: st.doc.payroll_net - st.doc.payroll_paid + (st.doc.status === 'posted' ? st.doc.amount : 0) });
   } else {
-    st.d = { date: todayISO(), memo: '', ...cfg.defaults(st) };
+    st.d = { date: ctx.query.date || todayISO(), memo: '', ...cfg.defaults(st) };
     if (st.d.employee_id && cfg.onStructural) await cfg.onStructural(st, 'employee_id');
     if (st.d.payroll_line_id && cfg.onStructural) await cfg.onStructural(st, 'payroll_line_id');
     // receipt opened from a work order: link it (the WO may be delivered and therefore not in the open list)
@@ -370,6 +371,9 @@ export async function renderDoc(host, ctx) {
     <aside class="side" data-side></aside>
   </div>`);
   const form = $('[data-form]', host), fieldsEl = $('[data-fields]', host), sideEl = $('[data-side]', host);
+  const APPT_KINDS = { receipt: ['payment', 'followup', 'general'], payment: ['payment', 'salary', 'general'], bill: ['payment', 'delivery', 'general'], expense: ['payment', 'general'], advance: ['salary', 'general'], transfer: ['general'], opening: ['general'] };
+  const appt = appointmentSection({ entityType: type, entityId: st.doc?.id || null, kinds: APPT_KINDS[type] || ['general'], editable: can(mod, 'create') });
+  host.querySelector('.doc .col').append(appt.el);
   const drawFields = () => { fieldsEl.innerHTML = String(cfg.form(st, ro)); };
   let attEl = null;
   const drawSide = () => { sideEl.innerHTML = String(cfg.side(st)); if (attEl) sideEl.append(attEl); };
@@ -396,6 +400,7 @@ export async function renderDoc(host, ctx) {
         let id;
         if (andPost) { const r = await call('docs.saveAndPost', { type, data }); id = r.id; toast('success', `${t('common.posted')} — ${r.number}`); }
         else { id = await call('docs.save', { type, data }); toast('success', t('common.saved')); }
+        await appt.save(id);
         st.dirty = false; ctx.refreshBadges();
         ctx.go(backTo || `${DOC_ROUTE[type]}/${id}`);
       } catch (e) { showError(form, e); }

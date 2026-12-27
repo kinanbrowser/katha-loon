@@ -14,6 +14,7 @@ import { sortable } from '../lib/dnd.js';
 import { nf } from '../lib/numflow.js';
 import { EXEMPT_CODES, CAT_CODES, VAT_CATS } from '../lib/vatcodes.js';
 import { pageHead, journalCard, auditCard, printDialog } from './common.js';
+import { appointmentSection } from '../lib/cal.js';
 
 import { unitOptions, unitLabel } from '../lib/units.js';
 const MEANS = ['10', '30', '42', '48', '1'];
@@ -43,7 +44,7 @@ export async function render(host, ctx) {
   let d;
   if (!isNew) d = await call('docs.get', { type: 'invoice', id: +ctx.params[0] });
   else {
-    d = { kind: notes ? (ctx.query.kind === 'debit' ? 'debit' : 'credit') : 'invoice', inv_type: 'standard', date: todayISO(), status: 'draft', payment_means: '10', lines: [], restock: 1, customer_id: ctx.query.customer_id ? +ctx.query.customer_id : null };
+    d = { kind: notes ? (ctx.query.kind === 'debit' ? 'debit' : 'credit') : 'invoice', inv_type: 'standard', date: ctx.query.date || todayISO(), due_date: ctx.query.date || null, status: 'draft', payment_means: '10', lines: [], restock: 1, customer_id: ctx.query.customer_id ? +ctx.query.customer_id : null };
     if (notes && ctx.query.ref) {
       const ref = await call('docs.get', { type: 'invoice', id: +ctx.query.ref });
       Object.assign(d, { ref_invoice_id: ref.id, ref_number: ref.number, ref_date: ref.date, inv_type: ref.inv_type, customer_id: ref.customer_id, customer_name: ref.customer_name, warehouse_id: ref.warehouse_id, payment_means: ref.payment_means });
@@ -128,6 +129,8 @@ export async function render(host, ctx) {
   host.innerHTML = String(html`${pageHead({ crumbs: [{ label: t(notes ? 'nav.notes' : 'nav.invoices'), href: listHref }, { label: d.number || t('common.new') }], title, no: d.number || '', status: html`${chip(d.status)}${d.zatca ? zatcaChip(d.zatca.status) : ''}${d.pay_status ? html` ${chip(d.pay_status, t('inv.pay_' + d.pay_status))}` : ''}`, actions: actions() })}
     <div class="col" style="gap:var(--s4)">${header()}${linesCard()}${d.id ? html`<div class="grid3 side-row" data-side>${sideHtml()}</div>` : ''}</div>`);
 
+  const appt = appointmentSection({ entityType: 'invoice', entityId: d.id || null, kinds: ['payment', 'delivery', 'followup', 'general'], editable: can('invoices', 'edit') || editable });
+  host.querySelector('.col').append(appt.el);
   let form = $('[data-form]', host); const card = $('[data-lines-card]', host), tbody = $('[data-lines]', host);
   const docDisc = () => { const pct = parseFloat(($('[name=doc_pct]', card)?.value || '').replace(',', '.')); const amt = parseMoney($('[name=doc_discount]', card)?.value || ''); return { doc_discount_pct: pct > 0 ? Math.round(pct * 100) : 0, doc_discount: pct > 0 ? 0 : (Number.isFinite(amt) && amt > 0 ? amt : 0) }; };
   const recalc = () => { const x = computeDoc(st.lines, docDisc(), rate); $('[data-totals]', card).innerHTML = String(totalsHtml(d.status === 'draft' ? x : { gross: d.gross ?? x.gross, discount: d.discount ?? x.discount, taxable: d.taxable ?? x.taxable, vat: d.vat ?? x.vat, total: d.total ?? x.total }));
@@ -186,6 +189,7 @@ export async function render(host, ctx) {
         if (post && !(await confirmDialog({ title: t('inv.post_title'), body: t('inv.post_body'), icon: 'zatca', ok: t('common.save_post') }))) return;
         const r = await call(post ? 'docs.saveAndPost' : 'docs.save', { type: 'invoice', data });
         const id = typeof r === 'object' && r ? r.id || r.doc_id || d.id : r;
+        await appt.save(id || d.id);
         st.dirty = false; toast('success', t(post ? 'inv.posted' : 'common.saved')); ctx.go(listHref + '/' + (id || d.id));
       } catch (e) { const f = e.params && e.params.field; showError(f && ['lines', 'description', 'qty', 'unit_price', 'exempt_code', 'product_id', 'line_discount'].includes(f) ? card : form, e); }
     });

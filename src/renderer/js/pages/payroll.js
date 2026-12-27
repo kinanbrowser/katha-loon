@@ -7,6 +7,7 @@ import { btn, chip, field, input, moneyInput, table, toast, overlay, busy, showE
 import { fmtMoney, monthName } from '../lib/fmt.js';
 import { pageHead, journalCard, auditCard, printDialog } from './common.js';
 import { generateDialog } from './payrolls.js';
+import { appointmentSection } from '../lib/cal.js';
 
 export async function render(host, ctx) {
   const id = +ctx.params[0]; const p = await call('docs.get', { type: 'payroll', id });
@@ -38,7 +39,12 @@ export async function render(host, ctx) {
     body.onsubmit = e => { e.preventDefault(); go(foot.querySelector('[data-act=ok]')); };
     foot.onclick = e => { const a = e.target.closest('[data-act]'); if (!a) return; if (a.dataset.act === 'x') o.close(); else go(a); };
   };
+  const appt = appointmentSection({ entityType: 'payroll', entityId: id, kinds: ['salary', 'payment', 'general'], editable: can('payroll', 'create') });
+  host.querySelector('.col').append(appt.el);
+  const apptSave = el(String(html`<div class="row" style="justify-content:flex-end">${btn(t('common.save'), { icon: 'save', act: 'save-appt' })}</div>`));
+  host.querySelector('.col').append(apptSave);
   host.addEventListener('click', async e => {
+    if (e.target.closest('[data-act=save-appt]')) { try { await appt.save(id); toast('success', t('common.saved')); } catch (err) { toast('error', errMsg(err)); } return; }
     const ln = e.target.closest('[data-line]'); if (ln) return editLine(p.lines.find(l => l.id === +ln.dataset.line));
     const py = e.target.closest('[data-pay]'); if (py) return ctx.go(`/payments/new?purpose=salary&payroll_line_id=${py.dataset.pay}&amount=${py.dataset.amt}`);
     const a = e.target.closest('.page-h [data-act]'); if (!a) return;

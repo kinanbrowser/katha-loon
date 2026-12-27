@@ -212,7 +212,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-
 .nav a.on{background:var(--sidebar-accent);color:var(--sidebar-accent-fg);font-weight:500}
 .nav a .lbl{flex:1;overflow:hidden;text-overflow:ellipsis}
 .nav a .badge-n{margin-inline-start:auto}
-.nav a .badge-n{background:transparent;color:var(--sidebar-fg)}
+.nav a .badge-n{background:var(--sidebar-accent);color:var(--sidebar-accent-fg);flex:none}
+.nav a.on .badge-n{background:color-mix(in oklch,var(--sidebar-accent-fg) 16%,transparent)}
 .nav a.on:hover{background:var(--sidebar-accent);color:var(--sidebar-accent-fg)}
 .sb-foot{padding:var(--s3);border-top:1px solid var(--sidebar-border,var(--border));flex:none}
 .shop{display:flex;align-items:center;gap:var(--s3);padding:var(--s25) var(--s2);border-radius:var(--r-md);background:transparent;min-width:0;cursor:pointer;transition:background var(--dur) var(--ease)}

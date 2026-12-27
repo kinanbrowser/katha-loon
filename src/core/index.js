@@ -9,5 +9,5 @@ module.exports = {
   ...require('./core'),
   db: require('./db'), money: require('./money'), words: require('./words'), auth: require('./auth'), ledger: require('./ledger'),
   masters: require('./masters'), docs, payroll, sales, inventory, gl, zatca: require('./zatca'), wo: require('./workorders'),
-  reports: require('./reports'), lists: require('./lists'), print: require('./print'), dash: require('./dashboard'), integrity: require('./integrity'), settings: require('./settings'), errors: require('./errors'),
+  calendar: require('./calendar'), reports: require('./reports'), lists: require('./lists'), print: require('./print'), dash: require('./dashboard'), integrity: require('./integrity'), settings: require('./settings'), errors: require('./errors'),
 };

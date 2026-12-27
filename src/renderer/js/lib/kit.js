@@ -237,7 +237,7 @@ function wireCombo(w) {
       : `<div class="cb-empty">${esc(t('common.no_results'))}</div>`;
     if (st().create) pop.insertAdjacentHTML('beforeend', `<div class="cb-create" data-create>${ic('plus', 'sm')}<span>${esc(st().create.label)}${typed && inp.value ? ` “${esc(inp.value)}”` : ''}</span></div>`);
     const c = pop.querySelector('[data-create]'); if (c) c.onclick = () => { const v = inp.value; close(); st().create.run(v); };
-    if (!stopF) stopF = float(w, pop, { placement: 'bottom-start', gap: 4, matchWidth: true, fitHeight: true });
+    if (!stopF) stopF = float(w, pop, { placement: 'bottom-start', gap: 4, fitHeight: true });
     pop.querySelector('.cb-it.on')?.scrollIntoView({ block: 'nearest' });
   };
   const refresh = async () => {
@@ -341,6 +341,7 @@ document.addEventListener('focusin', e => { const t2 = e.target.closest && e.tar
 document.addEventListener('focusout', e => { if (ctFor && e.target === ctFor) ctHide(); });
 document.addEventListener('click', e => { const t2 = e.target.closest && e.target.closest('[data-ctip]'); if (e.pointerType === 'touch' || matchMedia('(hover:none)').matches) { if (t2 && t2 !== ctFor) ctShow(t2); else if (!t2) ctHide(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ctHide(); });
+addEventListener('hashchange', ctHide);
 document.addEventListener('scroll', () => { if (!(ctFor && ctFor.matches(':hover'))) ctHide(); }, true); addEventListener('resize', ctHide);
 
 /** Enhance a subtree: date pickers, ranges, comboboxes, icon-button tooltips, live money. Idempotent. */

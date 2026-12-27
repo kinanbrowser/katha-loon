@@ -9,6 +9,8 @@ export const NAV = [
     { id: 'customers', icon: 'customer', route: '/customers', mod: 'customers', newRoute: '/customers?new=1' },
     { id: 'receipts', icon: 'receipt-in', route: '/receipts', mod: 'receipts', newRoute: '/receipts/new' }] },
   { group: 'g_ops', icon: 'board', items: [
+    { id: 'calendar', icon: 'calendar', route: '/calendar', mod: 'calendar' },
+    { id: 'tasks', icon: 'check-circle', route: '/tasks', mod: 'tasks', newRoute: '/tasks?new=1' },
     { id: 'work_orders', icon: 'orders', route: '/work-orders', mod: 'work_orders', badge: 'work_orders', newRoute: '/work-orders/new' }] },
   { group: 'g_purchases', icon: 'cart', items: [
     { id: 'suppliers', icon: 'truck', route: '/suppliers', mod: 'suppliers', newRoute: '/suppliers?new=1' },
@@ -30,13 +32,12 @@ export const NAV = [
     { id: 'payroll', icon: 'salary', route: '/payroll', mod: 'payroll', newRoute: '/payroll?new=1' }] },
   { group: null, items: [{ id: 'reports', icon: 'chart', route: '/reports', mod: 'reports' }] },
   { group: null, items: [{ id: 'settings', icon: 'settings', route: '/settings/company', mod: 'settings' }] },
-  { group: 'g_account', icon: 'user', items: [
-    { id: 'notifications', icon: 'bell', route: '/settings/notifications', mod: 'settings' },
-    { id: 'login', icon: 'lock', route: '/profile', mod: null, act: 'lock' }] },
 ];
 // route table: pattern -> page module + nav id. Pages not built yet are simply absent (their nav items hide).
 export const ROUTES = [
   [/^\/dashboard$/, 'dashboard', 'dashboard'],
+  [/^\/calendar$/, 'calendar', 'calendar'],
+  [/^\/tasks$/, 'tasks', 'tasks'],
   [/^\/work-orders$/, 'workorders', 'work_orders'], [/^\/work-orders\/(new|\d+)$/, 'workorder', 'work_orders'],
   [/^\/quotations$/, 'quotations', 'quotations'], [/^\/quotations\/(new|\d+)$/, 'quotation', 'quotations'],
   [/^\/customers$/, 'customers', 'customers'], [/^\/customers\/(\d+)$/, 'customer', 'customers'],
@@ -59,4 +60,4 @@ export const ROUTES = [
   [/^\/profile$/, 'profile', 'profile'],
 ];
 export const ALL_ITEMS = NAV.flatMap(g => g.items).filter(i => ROUTES.some(([re]) => re.test(i.route.split('?')[0])));
-export const DOC_ROUTE = { receipt: '/receipts', payment: '/payments', expense: '/expenses', advance: '/advances', transfer: '/transfers', opening: '/openings', bill: '/bills', payroll: '/payroll', work_order: '/work-orders', quotation: '/quotations', supplier: '/suppliers', employee: '/employees', invoice: '/invoices', credit: '/notes', debit: '/notes', customer: '/customers', product: '/products', journal: '/journals' };
+export const DOC_ROUTE = { receipt: '/receipts', payment: '/payments', expense: '/expenses', advance: '/advances', transfer: '/transfers', opening: '/openings', bill: '/bills', payroll: '/payroll', work_order: '/work-orders', quotation: '/quotations', supplier: '/suppliers', employee: '/employees', invoice: '/invoices', credit: '/notes', debit: '/notes', customer: '/customers', product: '/products', journal: '/journals', task: '/tasks' };

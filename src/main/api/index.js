@@ -8,10 +8,11 @@ const session = require('./methods/session');
 const catalog = require('./methods/catalog');
 const documents = require('./methods/documents');
 const finance = require('./methods/finance');
+const calendar = require('./methods/calendar');
 
 function build(env) {
   const c = create(env);
-  const api = { ...session(c), ...catalog(c), ...documents(c), ...finance(c) };
+  const api = { ...session(c), ...catalog(c), ...documents(c), ...finance(c), ...calendar(c) };
 
   async function call(method, arg) {
     const m = Object.prototype.hasOwnProperty.call(api, method) ? api[method] : null;

@@ -12,6 +12,8 @@ export async function notifications({ body }) {
     ${toggle('wo', p.cats.wo, t('notify.cat_wo'))}
     ${toggle('inv', p.cats.inv, t('notify.cat_inv'))}
     ${toggle('stock', p.cats.stock, t('notify.cat_stock'))}
+    ${toggle('task', p.cats.task !== false, t('notify.cat_task'))}
+    ${toggle('pay', p.cats.pay !== false, t('notify.cat_pay'))}
   </div></form>`);
   body.addEventListener('change', async e => {
     const c = e.target.closest('input[type=checkbox]'); if (!c) return;

@@ -81,6 +81,7 @@ function setQuotationStatus(core, id, status) {
     core.db.run('UPDATE quotations SET status=?, updated_at=? WHERE id=?', [status, core.nowISO(), q.id]);
     if (status === 'accepted') core.db.run('UPDATE quotations SET approved_by=?, approved_at=? WHERE id=?', [core.userId(), core.nowISO(), q.id]);
     if (status === 'sent') core.db.run('UPDATE quotations SET sent_at=? WHERE id=?', [core.nowISO(), q.id]);
+    if (['cancelled', 'rejected', 'expired'].includes(status)) try { core.db.run("UPDATE appointments SET status='cancelled',updated_at=? WHERE entity_type='quotation' AND entity_id=? AND status='open'", [core.nowISO(), q.id]); } catch (_) { /* pre-v6 */ }
     core.audit('status', 'quotation', q.id, { from: q.status, to: status });
   });
 }
@@ -190,6 +191,7 @@ function setWorkOrderStatus(core, id, status, note) {
     if (w.status === status) return;
     core.db.run('UPDATE work_orders SET status=?, updated_at=?, delivered_at=? WHERE id=?', [status, core.nowISO(), status === 'delivered' ? core.nowISO() : null, w.id]);
     core.db.run('INSERT INTO work_order_log(work_order_id,ts,user_id,from_status,to_status,note) VALUES (?,?,?,?,?,?)', [w.id, core.nowISO(), core.userId(), w.status, status, V.str(note, 'note', { max: 300 })]);
+    if (['cancelled', 'delivered'].includes(status)) try { core.db.run("UPDATE appointments SET status=? ,updated_at=? WHERE entity_type='work_order' AND entity_id=? AND status='open'", [status === 'delivered' ? 'done' : 'cancelled', core.nowISO(), w.id]); } catch (_) { /* pre-v6 */ }
     core.audit('status', 'work_order', w.id, { from: w.status, to: status });
   });
 }

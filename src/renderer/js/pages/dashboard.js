@@ -12,6 +12,7 @@ import { fmtMoney, fmtQty, monthName, greg } from '../lib/fmt.js';
 import { pageHead } from './common.js';
 import { nf } from '../lib/numflow.js';
 import { DOC_ROUTE } from '../nav.js';
+import { miniCalendar } from './calendar.js';
 
 function kpi(icon, label, val, sub, href, cur = true) {
   return html`<a class="kpi wdg-kpi" href="#${href}"><div class="top"><span class="lbl">${label}</span><span class="ico">${raw(ic(icon, 'sm'))}</span></div><div class="val mono">${val}${cur ? html`<small>${t('app.currency')}</small>` : ''}</div><div class="sub">${sub}</div></a>`;
@@ -48,7 +49,7 @@ export const WIDGETS = [
   ['cash', 'vault', 'dash.cash', 'S', 'cashboxes'], ['receivables', 'customer', 'dash.receivables', 'S', 'invoices'], ['payables', 'truck', 'dash.supplier_dues', 'S', 'suppliers'],
   ['vat_q', 'vat', 'dash.vat_q', 'S', 'reports'], ['sales_month', 'invoice', 'dash.sales_month', 'S', 'invoices'], ['expenses_month', 'expense', 'dash.expenses_month', 'S', 'expenses'],
   ['open_wo', 'orders', 'dash.open_wo', 'S', 'work_orders'], ['low_stock_n', 'alert', 'dash.low_stock', 'S', 'products'],
-  ['chart', 'chart', 'dash.chart', 'M', 'reports'], ['wo_status', 'board', 'dash.wo_status', 'M', 'work_orders'], ['late_wo', 'clock', 'dash.late_wo', 'M', 'work_orders'], ['low_stock', 'product', 'dash.low_stock_list', 'M', 'products'],
+  ['calendar', 'calendar', 'dash.calendar', 'M', 'calendar'], ['chart', 'chart', 'dash.chart', 'M', 'reports'], ['wo_status', 'board', 'dash.wo_status', 'M', 'work_orders'], ['late_wo', 'clock', 'dash.late_wo', 'M', 'work_orders'], ['low_stock', 'product', 'dash.low_stock_list', 'M', 'products'],
   ['recent', 'file', 'dash.recent', 'L', null],
 ];
 const SPAN = { S: 3, M: 6, L: 12 };
@@ -82,6 +83,7 @@ export async function render(host, ctx) {
     expenses_month: () => kpi('expense', t('dash.expenses_month'), raw(nf(k.expenses_month, 'dash.expenses_month', { from0: true })), html`${delta(k.expenses_month, k.expenses_prev, true)}<span>${t('dash.vs_last_month')}</span>`, '/expenses'),
     open_wo: () => kpi('orders', t('dash.open_wo'), String(k.open_wo), k.late_wo ? html`<span class="chip warning">${t('dash.late', { n: k.late_wo })}</span>` : html`<span>${t('status.open')}</span>`, '/work-orders', false),
     low_stock_n: () => kpi('alert', t('dash.low_stock'), String(v.low_stock_count || 0), html`<span>${t('dash.below_min')}</span>`, '/reports/low_stock', false),
+    calendar: () => [btn(t('common.view_all'), { kind: 'ghost', size: 'sm', act: 'go', attrs: 'data-to="/calendar"' }), html`<div data-mini-cal></div>`],
     chart: () => [html`<div class="legend"><span><i style="background:var(--chart-a)"></i>${t('nav.receipts')}</span><span><i style="background:var(--chart-b)"></i>${t('nav.expenses')}</span></div>`, html`<div class="chart">${raw(chart(d.chart))}</div>`],
     wo_status: () => [btn(t('common.view_all'), { kind: 'ghost', size: 'sm', act: 'go', attrs: 'data-to="/work-orders"' }), html`<div class="st-total"><b class="mono">${k.open_wo}</b><span class="muted">${t('dash.open_total')}${k.late_wo ? ' · ' + t('dash.late_note', { n: k.late_wo }) : ''}</span></div>
       <div class="st-list">${ST.map(([st, col]) => { const n = d.wo_status[st] || 0; const tot = ST.reduce((s, [x]) => s + (d.wo_status[x] || 0), 0) + (d.wo_status.delivered_month || 0); return html`<a class="st-row" href="#/work-orders?status=${st}" data-ctip="${ctip(t('status.' + st), [[t('dash.open_total'), col, String(n)], [t('dash.share'), col, (tot ? Math.round(n * 1000 / tot) / 10 : 0) + '%']])}">${chip(st)}<div class="bar"><i style="width:${raw(String(Math.round(n * 100 / maxSt)))}%;background:${raw(col)}"></i></div><b class="mono end-text">${n}</b></a>`; })}
@@ -119,6 +121,8 @@ export async function render(host, ctx) {
   };
   const persist = async () => { try { await saveLayout(lay); } catch (e) { toast('error', errMsg(e)); } };
   draw();
+  const fillMini = () => { const m = host.querySelector('[data-mini-cal]'); if (m && !edit) miniCalendar(m, ctx.go); };
+  fillMini();
   host.addEventListener('click', e => {
     const tr = e.target.closest('tr[data-href]'); if (tr && !edit) return ctx.go(tr.dataset.href);
     if (edit && e.target.closest('.wdg a')) { e.preventDefault(); }
@@ -129,7 +133,7 @@ export async function render(host, ctx) {
     const act = a.dataset.act;
     if (act === 'new-wo') ctx.go('/work-orders/new');
     if (act === 'go') ctx.go(a.dataset.to);
-    if (act === 'edit' || act === 'done') { edit = act === 'edit'; draw(); }
+    if (act === 'edit' || act === 'done') { edit = act === 'edit'; draw(); fillMini(); }
     if (act === 'reset') { lay = { order: WIDGETS.map(w => w[0]), hidden: [], size: Object.fromEntries(WIDGETS.map(w => [w[0], w[3]])) }; persist(); draw(); }
   });
   return {};

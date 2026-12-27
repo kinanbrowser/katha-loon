@@ -17,7 +17,7 @@ export async function cloud({ body, editable }) {
         <span class="hint mono" dir="ltr">${esc(st.device || '')} · seq ${st.seq || 0}</span>
         ${btn(t('cloud.sync_now'), { size: 'sm', icon: 'refresh', act: 'sync' })}</div>
       <div class="grid2">
-        ${field(t('cloud.role'), select('role', [['off', t('cloud.role_off')], ['main', t('cloud.role_main')], ['client', t('cloud.role_client')]], st.role))}
+        ${field(t('cloud.role'), select('role', ['off', 'main', 'client'].map(v => ({ value: v, label: t('cloud.role_' + v) })), st.role))}
         ${field(t('cloud.device'), input('device', st.device || ''))}
         ${field(t('cloud.hub_url'), input('hubUrl', st.hubUrl || '', { attrs: 'dir="ltr" placeholder="https://…"' }))}
         ${field(t('cloud.main_url'), input('url', st.url || '', { attrs: 'dir="ltr" placeholder="http://192.168.1.10:47821"' }))}

@@ -117,6 +117,17 @@ test('hub + main + two clients: numbering, conflict, permissions, idempotency, o
     assert.equal(hub.store.queue.length, 0, 'queue drained when main returned');
     assert.ok(main.db.val("SELECT COUNT(*) FROM sales_invoices WHERE total=8050"), 'queued invoice applied (70.00 + 15% VAT)');
 
+    // ---- calendar/tasks/appointments sync through the same API (cloud + Windows share code)
+    const taskR = await A.client.call('tasks.save', { title: 'مهمة من جهاز فرعي', due_date: '2027-01-05', color: '#224466', notes: 'تزامن' }, A.local);
+    assert.ok(taskR.ok, JSON.stringify(taskR));
+    const apptR = await A.client.call('appointments.save', { entity_type: 'customer', entity_id: main.cust, items: [{ kind: 'payment', date: '2027-01-06', comment: 'موعد سداد' }] }, A.local);
+    assert.ok(apptR.ok, JSON.stringify(apptR));
+    assert.equal(main.db.val("SELECT COUNT(*) FROM tasks WHERE title='مهمة من جهاز فرعي'"), 1, 'task applied on main');
+    assert.equal(main.db.val("SELECT COUNT(*) FROM appointments WHERE comment='موعد سداد'"), 1, 'appointment applied on main');
+    await B.client.pullFromHub(true);
+    assert.equal(B.core.db.val("SELECT COUNT(*) FROM tasks WHERE title='مهمة من جهاز فرعي'"), 1, 'task mirrored to other device');
+    assert.equal(B.core.db.val("SELECT COUNT(*) FROM appointments WHERE comment='موعد سداد'"), 1, 'appointment mirrored');
+
     // ---- mirror trial balance matches main; integrity holds
     await A.client.pullFromHub(true);
     const tb = core => core.db.get('SELECT COALESCE(SUM(debit),0) d, COALESCE(SUM(credit),0) c FROM journal_lines');

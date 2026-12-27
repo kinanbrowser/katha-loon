@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { fail } = require('./errors');
 
 // Modules follow the sidebar groups; actions are the same for every module.
-const MODULES = ['dashboard', 'customers', 'quotations', 'invoices', 'receipts', 'work_orders', 'suppliers', 'bills', 'payments',
+const MODULES = ['dashboard', 'calendar', 'tasks', 'customers', 'quotations', 'invoices', 'receipts', 'work_orders', 'suppliers', 'bills', 'payments',
   'products', 'warehouses', 'stock', 'cashboxes', 'expenses', 'journals', 'accounts', 'employees', 'advances', 'payroll', 'reports', 'zatca', 'settings', 'users'];
 const ACTIONS = ['view', 'create', 'edit', 'post', 'cancel', 'print', 'export'];
 const SALES = ['customers', 'quotations', 'invoices', 'receipts'];
@@ -14,7 +14,8 @@ const ROLE_DEFAULTS = {
   admin: () => matrix(() => true),
   accountant: () => matrix(mod => !['users', 'settings', 'zatca'].includes(mod)),
   staff: () => matrix((mod, a) => {
-    if (mod === 'dashboard') return a === 'view';
+    if (mod === 'dashboard' || mod === 'calendar') return a === 'view';
+    if (mod === 'tasks') return ['view', 'create', 'edit', 'print'].includes(a);
     if (mod === 'work_orders' || mod === 'quotations') return !['post', 'export'].includes(a);
     if (mod === 'customers') return ['view', 'create', 'edit', 'print'].includes(a);
     if (mod === 'invoices') return ['view', 'create', 'edit', 'print'].includes(a);

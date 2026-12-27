@@ -226,7 +226,7 @@ const COMMANDS = () => [
   { group: 'actions', icon: document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', label: t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark'), run: () => setPrefs({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' }), kw: 'theme' },
   { icon: 'globe', label: t('top.lang'), run: () => setPrefs({ lang: getLang() === 'ar' ? 'en' : 'ar' }), kw: 'language' },
 ];
-const TYPE_ICON = { work_order: 'orders', quotation: 'quote', receipt: 'receipt-in', payment: 'receipt-out', expense: 'expense', supplier: 'truck', employee: 'users', invoice: 'invoice', customer: 'customer', product: 'product' };
+const TYPE_ICON = { task: 'check-circle', work_order: 'orders', quotation: 'quote', receipt: 'receipt-in', payment: 'receipt-out', expense: 'expense', supplier: 'truck', employee: 'users', invoice: 'invoice', customer: 'customer', product: 'product' };
 // Palette groups, in display order when there is no query (with a query, groups are ordered by their best score, like cmdk)
 const PGROUPS = ['recent', 'pages', 'actions', 'documents', 'customers', 'suppliers', 'employees', 'products'];
 const GROUP_OF = { customer: 'customers', supplier: 'suppliers', employee: 'employees', product: 'products' };

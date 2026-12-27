@@ -19,6 +19,8 @@ const DEFAULTS = {
   quotation_terms_ar: 'الأسعار شاملة ضريبة القيمة المضافة 15%.\nيُدفع 50% عند الاعتماد والباقي عند التسليم.\nمدة التنفيذ تبدأ من تاريخ اعتماد التصميم.',
   quotation_terms_en: 'Prices include 15% VAT.\n50% payable on approval, balance on delivery.\nLead time starts from design approval.',
   auto_lock_minutes: 15,
+  calendar_colors: {},
+  vat_filing: 'quarterly', vat_filed: [],
   print: {
     paper: 'A4', voucher_paper: 'A5', margins: { top: 20, right: 14, bottom: 18, left: 14 },
     show_logo: true, header_text: '', footer_text: '',

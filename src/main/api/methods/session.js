@@ -20,7 +20,7 @@ module.exports = function session(c) {
     // ---- dashboard & search
     'dash.get': { perm: P('dashboard', 'view'), fn: () => { const d = C.dash.dashboard(core()); if (c.hideCost()) delete d.gross_profit; return d; } },
     'search.query': { perm: any, fn: x => {
-      const map = { work_order: 'work_orders', quotation: 'quotations', receipt: 'receipts', payment: 'payments', expense: 'expenses', supplier: 'suppliers', employee: 'employees', invoice: 'invoices', customer: 'customers', product: 'products' };
+      const map = { task: 'tasks', work_order: 'work_orders', quotation: 'quotations', receipt: 'receipts', payment: 'payments', expense: 'expenses', supplier: 'suppliers', employee: 'employees', invoice: 'invoices', customer: 'customers', product: 'products' };
       return C.dash.search(core(), V.obj(x).q).filter(r => can(me(), map[r.type], 'view'));
     } },
   };
