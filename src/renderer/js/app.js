@@ -99,10 +99,12 @@ function renderShell() {
       <div class="search" data-act="palette" role="button" tabindex="0">${raw(ic('search', 'sm'))}<span class="ph">${t('top.search')}</span><span class="kbd">Ctrl K</span></div>
       <span class="grow"></span>
       <div class="date">${raw(ic('calendar', 'sm'))}<b>${longDate(todayISO(), L)}</b><i class="sep"></i><span class="mono">${hijri(todayISO(), L)}</span></div>
+      <div class="top-actions">
+      <button class="btn btn-icon notify-btn" data-act="notify" data-tip="${t('notify.title')}" aria-label="${t('notify.title')}" aria-haspopup="dialog">${raw(ic('bell', 'sm'))}<span class="notify-badge hidden" data-notify-badge></span></button>
       ${can('settings', 'edit') ? raw(relayHtml()) : ''}
-      <button class="btn btn-icon notify-btn" data-act="notify" title="${t('notify.title')}" aria-label="${t('notify.title')}" aria-haspopup="dialog">${raw(ic('bell', 'sm'))}<span class="notify-badge hidden" data-notify-badge></span></button>
       <button class="btn btn-icon lang-btn" data-act="lang" data-tip="${t('top.lang')}" aria-label="${t('top.lang')}">${L === 'ar' ? 'EN' : 'ع'}</button>
       <button class="btn btn-icon" data-act="theme" data-tip="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}" aria-label="${t(document.documentElement.dataset.theme === 'dark' ? 'top.theme_light' : 'top.theme_dark')}">${raw(ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'sm'))}</button>
+      </div>
     </header>
     <main class="content" id="content"></main>
   </div></div>`);

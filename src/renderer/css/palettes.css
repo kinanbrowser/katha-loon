@@ -32,12 +32,12 @@
 .pal-prev{display:flex;gap:var(--s2);height:74px;padding:var(--s2);border:1px solid var(--pv-border);border-radius:var(--r-md);background:var(--pv-bg);overflow:hidden}
 .pal-prev .pv-side{display:flex;flex-direction:column;gap:5px;width:26px;flex:none;padding:5px 4px;border-radius:var(--r-xs);background:var(--pv-sidebar)}
 .pal-prev .pv-dot{width:9px;height:9px;border-radius:var(--r-round);background:var(--pv-primary);flex:none}
-.pal-prev .pv-line{height:4px;border-radius:2px;background:var(--pv-muted);opacity:.55}
+.pal-prev .pv-line{height:4px;border-radius:calc(var(--r-2xs) / 2);background:var(--pv-muted);opacity:.55}
 .pal-prev .pv-main{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;padding:4px 2px;border-radius:var(--r-xs);background:var(--pv-card)}
 .pal-prev .pv-aa{font-size:11px;font-weight:700;line-height:1;color:var(--pv-fg)}
 .pal-prev .pv-bars{display:flex;align-items:flex-end;gap:4px;flex:1}
-.pal-prev .pv-bars i{flex:1;border-radius:2px 2px 0 0;min-height:6px}
-.pal-prev .pv-pill{height:5px;width:44%;border-radius:3px;background:var(--pv-primary)}
+.pal-prev .pv-bars i{flex:1;border-radius:calc(var(--r-2xs) / 2) calc(var(--r-2xs) / 2) 0 0;min-height:6px}
+.pal-prev .pv-pill{height:5px;width:44%;border-radius:calc(var(--r-xs) / 2);background:var(--pv-primary)}
 .pal-meta{display:flex;align-items:center;gap:var(--s2)}
 .pal-meta b{flex:1;font-size:var(--fs-md);font-weight:600}
 .pal-radio{width:18px;height:18px;border-radius:var(--r-round);border:2px solid var(--border-strong);display:grid;place-items:center;flex:none}

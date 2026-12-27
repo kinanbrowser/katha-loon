@@ -4,7 +4,6 @@ import { t } from '../lib/i18n.js';
 import { call, errMsg } from '../lib/api.js';
 import { S } from '../lib/state.js';
 import { btn, field, input, wireForm, readForm, showError, toast, busy, chip, menu } from '../lib/ui.js';
-import { pageHead } from './common.js';
 import { updateSession } from '../app.js';
 
 // Account page (Clerk layout, owner 2026-12-27): one bordered card split into an
@@ -21,15 +20,15 @@ export async function render(host, ctx) {
   const parts = u.name.split(/\s+/).filter(Boolean);
   const first = u.first_name || parts[0] || '', last = u.last_name || parts.slice(1).join(' ');
   const initials = () => [first, last].filter(Boolean).map(w => w[0]).join('') || '?';
-  const contactRow = (kind, val) => val
-    ? html`<div class="ct-row"><span class="mono" dir="ltr">${val}</span><span class="chip sent">${t('set.primary')}</span><button type="button" class="btn btn-icon btn-ghost btn-sm ct-menu" data-ctmenu="${kind}" aria-label="${t('common.actions')}" aria-haspopup="menu">${raw(ic('more', 'sm'))}</button></div>`
-    : html`<button type="button" class="ct-add" data-ctadd="${kind}"><span>${raw(ic('plus', 'sm'))}${t(kind === 'email' ? 'set.add_email' : 'set.add_phone')}</span>${raw(ic('chev-right', 'sm'))}</button>`;
+  const contactRow = (kind, val) => html`${val ? html`<div class="ct-row"><span class="mono" dir="ltr">${val}</span><span class="chip neutral ct-primary">${t('set.primary')}</span><button type="button" class="btn btn-icon btn-ghost btn-sm ct-menu" data-ctmenu="${kind}" aria-label="${t('common.actions')}" aria-haspopup="menu">${raw(ic('more', 'sm'))}</button></div>` : ''}
+    <button type="button" class="ct-add" data-ctadd="${kind}"><span>${raw(ic('plus', 'sm'))}${t(kind === 'email' ? 'set.add_email' : 'set.add_phone')}</span>${raw(ic('chev-right', 'sm'))}</button>`;
   const addCard = kind => html`<div class="ct-card" data-ctcard="${kind}" hidden><div class="ct-card-in">
+    <div><b>${t(kind === 'email' ? 'set.add_email_title' : 'set.add_phone_title')}</b><p class="xs faint" style="margin-top:2px">${t('set.verify_note')}</p></div>
     ${field(t(kind === 'email' ? 'common.email' : 'common.phone'), input('ct_' + kind, '', { type: kind === 'email' ? 'email' : 'tel', attrs: `dir="ltr" autocomplete="${kind === 'email' ? 'email' : 'tel'}" inputmode="${kind === 'email' ? 'email' : 'tel'}"` }))}
     <div class="row" style="justify-content:flex-end">${btn(t('common.cancel'), { kind: 'ghost', act: 'ct-cancel', size: 'sm' })}${btn(t('common.add'), { kind: 'primary', act: 'ct-save', size: 'sm' })}</div></div></div>`;
   const row = (label, body) => html`<section class="acct-row"><h4>${label}</h4><div class="acct-row-b">${body}</div></section>`;
 
-  host.innerHTML = String(html`${pageHead({ title: t('set.account') })}
+  host.innerHTML = String(html`
   <form class="card acct" novalidate data-form>
     <aside class="acct-side">
       <div class="acct-side-h"><b>${t('set.account')}</b><span>${t('set.account_sub')}</span></div>
@@ -44,15 +43,16 @@ export async function render(host, ctx) {
       <div data-pane="profile">
         <div class="acct-main-h"><h3>${t('set.profile_details')}</h3></div>
         ${row(t('nav.profile'), html`<div class="acct-upd">
+          <b class="acct-upd-t">${t('set.update_profile_title')}</b>
           <div class="row" style="gap:var(--s3)"><button type="button" class="avatar lg av-pick" data-act="av" data-av aria-label="${t('set.change_avatar')}">${avatar ? html`<img src="${avatar}" alt="">` : initials()}<span class="av-ov">${raw(ic('camera', 'sm'))}</span></button>
-          <div class="col"><div class="row">${btn(t('set.upload'), { icon: 'upload', act: 'av', size: 'sm' })}${btn(t('set.remove_avatar'), { kind: 'ghost', act: 'noav', size: 'sm' })}</div>
+          <div class="col"><div class="row">${btn(t('set.upload'), { icon: 'upload', act: 'av', size: 'sm' })}<button type="button" class="btn btn-ghost btn-sm danger-t" data-act="noav">${t('set.remove_avatar')}</button></div>
           <span class="xs faint">${t('set.avatar_note')}</span></div></div>
           <div class="grid2">${field(t('set.first_name'), input('first_name', first), { req: true })}${field(t('set.last_name'), input('last_name', last))}</div>
           <div class="acct-upd-f">${btn(t('common.cancel'), { kind: 'ghost', act: 'reset', size: 'sm' })}${btn(t('common.save'), { kind: 'primary', act: 'save', type: 'submit', size: 'sm' })}</div>
         </div>`)}
         ${row(t('set.email_addresses'), html`<div data-ct="email">${contactRow('email', email)}${addCard('email')}</div>`)}
         ${row(t('set.phone_numbers'), html`<div data-ct="phone">${contactRow('phone', phone)}${addCard('phone')}</div>`)}
-        ${row(t('login.password'), html`<div class="ct-row"><span class="mono faint">••••••••</span><button type="button" class="btn btn-ghost btn-sm" data-act="pw" style="margin-inline-start:auto">${t('set.set_password')}</button></div>
+        ${row(t('login.password'), html`<div class="ct-row"><button type="button" class="ct-link" data-act="pw">${t('set.set_password')}</button></div>
         <div class="ct-card" data-pwcard hidden><div class="ct-card-in"><div class="grid2">
           ${field(t('set.current_password'), input('current_password', '', { type: 'password', attrs: 'dir="ltr" autocomplete="current-password"' }))}
           ${field(t('set.new_password'), input('new_password', '', { type: 'password', attrs: 'dir="ltr" autocomplete="new-password"' }), { hint: t('set.pw_hint') })}

@@ -42,10 +42,10 @@ const Mz = v => (v ? M(v) : '<span class="z">—</span>');
  * Paper is always light, even in dark mode. A custom print-designer color
  * (print.accent, a pre-existing print feature) still wins when set. */
 const PRINT_PALETTES = {
-  'katha-loon': { accent: '#11100D', accentFg: '#FFFFFF', ink: '#11100D', muted: '#64767A', muted2: '#475A58', faint: '#9AAEAC', border: '#D6D6D2', border2: '#E4E8E7', soft: '#EFEFED', row: '#F7FAF9' },
-  whatsapp: { accent: '#075E54', accentFg: '#FFFFFF', ink: '#111B21', muted: '#5B6B66', muted2: '#3D4F4A', faint: '#93A8A1', border: '#CFE3DC', border2: '#E2EFEA', soft: '#EAF4F1', row: '#F4FAF8' },
-  claude: { accent: '#C96442', accentFg: '#FFFFFF', ink: '#3D3929', muted: '#7A6F5F', muted2: '#5C5245', faint: '#B3A58F', border: '#E3D9C8', border2: '#EFE7D8', soft: '#F3EDE3', row: '#FAF6EF' },
-  vercel: { accent: '#000000', accentFg: '#FFFFFF', ink: '#0A0A0A', muted: '#666666', muted2: '#444444', faint: '#A3A3A3', border: '#E5E5E5', border2: '#EFEFEF', soft: '#F5F5F5', row: '#FAFAFA' },
+  'katha-loon': { radius: 10, accent: '#11100D', accentFg: '#FFFFFF', ink: '#11100D', muted: '#64767A', muted2: '#475A58', faint: '#9AAEAC', border: '#D6D6D2', border2: '#E4E8E7', soft: '#EFEFED', row: '#F7FAF9' },
+  whatsapp: { radius: 10, accent: '#075E54', accentFg: '#FFFFFF', ink: '#111B21', muted: '#5B6B66', muted2: '#3D4F4A', faint: '#93A8A1', border: '#CFE3DC', border2: '#E2EFEA', soft: '#EAF4F1', row: '#F4FAF8' },
+  claude: { radius: 5, accent: '#C96442', accentFg: '#FFFFFF', ink: '#3D3929', muted: '#7A6F5F', muted2: '#5C5245', faint: '#B3A58F', border: '#E3D9C8', border2: '#EFE7D8', soft: '#F3EDE3', row: '#FAF6EF' },
+  vercel: { radius: 5, accent: '#000000', accentFg: '#FFFFFF', ink: '#0A0A0A', muted: '#666666', muted2: '#444444', faint: '#A3A3A3', border: '#E5E5E5', border2: '#EFEFEF', soft: '#F5F5F5', row: '#FAFAFA' },
 };
 function printTheme(settings) {
   const S = settings || {};
@@ -72,7 +72,7 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
   return `<!doctype html><html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src file:; img-src data: file:">
 <style>
-:root{--p-accent:${TH.accent};--p-accent-fg:${TH.accentFg};--p-ink:${TH.ink};--p-muted:${TH.muted};--p-muted2:${TH.muted2};--p-faint:${TH.faint};--p-border:${TH.border};--p-border2:${TH.border2};--p-soft:${TH.soft};--p-row:${TH.row}}
+:root{--p-accent:${TH.accent};--p-accent-fg:${TH.accentFg};--p-ink:${TH.ink};--p-muted:${TH.muted};--p-muted2:${TH.muted2};--p-faint:${TH.faint};--p-border:${TH.border};--p-border2:${TH.border2};--p-soft:${TH.soft};--p-row:${TH.row};--p-radius:${TH.radius}px;--p-radius-lg:${TH.radius + 2}px;--p-radius-sm:${Math.max(2, TH.radius / 2)}px}
 @font-face{font-family:"P";src:${font('Regular')};font-weight:400}
 @font-face{font-family:"P";src:${font('Medium')};font-weight:500}
 @font-face{font-family:"P";src:${font('SemiBold')};font-weight:600}
@@ -100,7 +100,7 @@ table.cob td{font-weight:600;text-align:start;vertical-align:top;padding:1.2px 0
 .title h2{font-size:${small ? 13 : 15}pt;font-weight:700}
 .title .meta{font-size:9pt;color:var(--p-muted2);text-align:end;line-height:1.7}
 .title .meta b{color:#111}
-.info{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1px solid var(--p-border);border-radius:6px;margin-bottom:12px;overflow:hidden;break-inside:avoid}
+.info{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1px solid var(--p-border);border-radius:var(--p-radius);margin-bottom:12px;overflow:hidden;break-inside:avoid}
 .info div{padding:6px 10px;border-inline-start:1px solid var(--p-border);border-top:1px solid var(--p-border);min-width:0}
 .info div:nth-child(-n+4){border-top:0}
 .info div:nth-child(4n+1){border-inline-start:0}
@@ -116,19 +116,19 @@ table.t{width:100%;border-collapse:collapse;font-size:${small ? 9 : 9.5}pt}
 .t tr.ob td{background:#FBF6E6!important;font-weight:600}
 .t tr.cx td{color:var(--p-faint);text-decoration:line-through}
 .t tr.grp td{background:var(--p-soft)!important;font-weight:700}
-.sum{margin-top:12px;display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1.5px solid var(--p-accent);border-radius:6px;overflow:hidden;break-inside:avoid}
+.sum{margin-top:12px;display:grid;grid-template-columns:repeat(var(--cols,4),1fr);border:1.5px solid var(--p-accent);border-radius:var(--p-radius);overflow:hidden;break-inside:avoid}
 .sum div{padding:8px 10px;border-inline-start:1px solid var(--p-border)}
 .sum div:first-child{border-inline-start:0}
 .sum span{display:block;font-size:9pt;color:var(--p-muted2)}.sum b{font-size:11.5pt}
 .sum .cl{background:var(--p-accent);color:var(--p-accent-fg)}.sum .cl span{color:var(--p-accent-fg);opacity:.85}
-.totals{margin-top:10px;margin-inline-start:auto;width:${small ? '60%' : '45%'};border:1px solid var(--p-border);border-radius:6px;overflow:hidden;break-inside:avoid}
+.totals{margin-top:10px;margin-inline-start:auto;width:${small ? '60%' : '45%'};border:1px solid var(--p-border);border-radius:var(--p-radius);overflow:hidden;break-inside:avoid}
 .totals div{display:flex;justify-content:space-between;padding:6px 10px;border-top:1px solid var(--p-border2)}
 .totals div:first-child{border-top:0}.totals .g{background:var(--p-accent);color:var(--p-accent-fg);font-weight:700}
-.words{margin-top:10px;padding:8px 12px;border-radius:6px;background:var(--p-soft);color:var(--p-ink);font-weight:600;break-inside:avoid}
+.words{margin-top:10px;padding:8px 12px;border-radius:var(--p-radius);background:var(--p-soft);color:var(--p-ink);font-weight:600;break-inside:avoid}
 .words small{display:block;font-weight:500;color:var(--p-muted2);font-size:9pt}
-.amount-box{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1.5px solid var(--p-accent);border-radius:8px;padding:10px 14px;margin-bottom:10px;break-inside:avoid}
+.amount-box{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1.5px solid var(--p-accent);border-radius:var(--p-radius-lg);padding:10px 14px;margin-bottom:10px;break-inside:avoid}
 .amount-box b{font-size:${small ? 16 : 18}pt;color:var(--p-ink)}
-.rows{border:1px solid var(--p-border);border-radius:6px;overflow:hidden;break-inside:avoid}
+.rows{border:1px solid var(--p-border);border-radius:var(--p-radius);overflow:hidden;break-inside:avoid}
 .rows div{display:grid;grid-template-columns:${small ? '30%' : '26%'} 1fr;border-top:1px solid var(--p-border2)}
 .rows div:first-child{border-top:0}
 .rows span{padding:6px 10px;background:var(--p-row);color:var(--p-muted2);font-size:9pt}.rows b{padding:6px 10px;font-weight:600}
@@ -137,7 +137,7 @@ table.t{width:100%;border-collapse:collapse;font-size:${small ? 9 : 9.5}pt}
 .note{font-size:9pt;color:var(--p-muted2);margin-top:6px}
 .sign{display:flex;justify-content:space-between;gap:24px;margin-top:${small ? 26 : 40}px;break-inside:avoid;font-size:9pt;color:var(--p-muted2)}
 .sign div{flex:1;border-top:1px solid var(--p-faint);padding-top:5px;text-align:center}
-.stamp{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:64pt;font-weight:700;color:rgba(180,35,24,.12);border:6px solid rgba(180,35,24,.12);padding:0 24px;border-radius:16px;white-space:nowrap;z-index:-1}
+.stamp{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:64pt;font-weight:700;color:rgba(180,35,24,.12);border:6px solid rgba(180,35,24,.12);padding:0 24px;border-radius:calc(var(--p-radius) * 1.6);white-space:nowrap;z-index:-1}
 .stamp.d{color:rgba(100,118,122,.12);border-color:rgba(100,118,122,.12)}
 .ok{color:#15803D;font-weight:700}.bad{color:#B42318;font-weight:700}
 </style></head><body>
