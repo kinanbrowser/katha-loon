@@ -21,10 +21,12 @@ const EVENT_MODULE = {
   journal: 'journals', transfer: 'cashboxes', opening: 'cashboxes', stock_doc: 'stock',
   appointment: 'calendar', vat_return: 'reports', holiday: 'calendar', employee_hire: 'employees', fiscal_period: 'accounts', fiscal_year: 'accounts', zatca_expiry: 'zatca',
 };
-// Actionable dates only by default (appointments/tasks/due/delivery/validity/
-// salary/VAT/holiday). Issue/posting dates exist but stay behind a UI toggle.
-const ACTIONABLE = new Set(['task', 'appointment', 'invoice_due', 'bill_due', 'work_order_due',
-  'quotation_expiry', 'salary_due', 'payroll', 'vat_return', 'holiday']);
+// Sami rule: calendar/dashboard show ONLY what he explicitly scheduled
+// (appointments + tasks) plus the automatic VAT return and Saudi holidays.
+// Derived document dates (due/delivery/validity/salary/issue…) exist in the
+// feed but stay behind an off-by-default UI toggle.
+const ACTIONABLE = new Set(['task', 'appointment', 'vat_return', 'holiday']);
+const OWN = ACTIONABLE;
 const ROUTE = {
   task: '/tasks', invoice_due: '/invoices', invoice_issue: '/invoices', invoice_supply: '/invoices',
   quotation: '/quotations', quotation_expiry: '/quotations', work_order: '/work-orders', work_order_due: '/work-orders',
@@ -331,4 +333,4 @@ function setVatFiled(core, x) {
     return { period, filed: filed.has(period) };
   });
 }
-module.exports = { ACTIONABLE, holidays, setVatFiled, APPT_KIND, APPT_ENTITY, listAppointments, saveAppointments, setAppointmentStatus, closeAppointments, TASK_STATUS, TASK_PRIORITY, EVENT_MODULE, RESCHEDULABLE, listTasks, getTask, saveTask, deleteTask, duplicateTask, events, reschedule, alerts, typeColors, saveTypeColors };
+module.exports = { ACTIONABLE, OWN, holidays, setVatFiled, APPT_KIND, APPT_ENTITY, listAppointments, saveAppointments, setAppointmentStatus, closeAppointments, TASK_STATUS, TASK_PRIORITY, EVENT_MODULE, RESCHEDULABLE, listTasks, getTask, saveTask, deleteTask, duplicateTask, events, reschedule, alerts, typeColors, saveTypeColors };

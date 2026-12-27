@@ -9,6 +9,7 @@ import { S, can } from '../lib/state.js';
 import { productDrawer } from './products.js';
 import { btn, chip, toneChip, field, input, textarea, select, moneyInput, dateInput, check, seg, wireForm, readForm, showError, confirmDialog, toast, busy, money, dateCell } from '../lib/ui.js';
 import { comboField, setCombo } from '../lib/kit.js';
+import { wireCustomerCombo } from '../lib/party.js';
 import { fmtMoney, parseMoney, parseQty, fmtQty, divRound, todayISO } from '../lib/fmt.js';
 import { sortable } from '../lib/dnd.js';
 import { nf } from '../lib/numflow.js';
@@ -73,7 +74,7 @@ export async function render(host, ctx) {
   const header = () => html`<form class="card" data-form novalidate autocomplete="off"><div class="card-h"><h3>${raw(ic(d.kind === 'invoice' ? 'invoice' : d.kind === 'credit' ? 'credit-note' : 'debit-note', 'sm'))}${t('inv.info')}</h3><div class="row">${links()}</div></div>
     <div class="card-b grid4">
       ${d.kind === 'invoice' ? field(t('inv.type'), seg('inv_type', [{ value: 'standard', label: t('inv.standard') }, { value: 'simplified', label: t('inv.simplified') }], d.inv_type, { lg: true, disabled: ro }), { cls: 'span2', hint: t(d.inv_type === 'simplified' ? 'inv.simplified_hint' : 'inv.standard_hint') }) : field(t('inv.ref_invoice'), html`<div class="ibox"><input value="${d.ref_number || ''} · ${d.ref_date || ''}" disabled dir="ltr"></div>`, { cls: 'span2' })}
-      ${field(t('common.customer'), d.ref_invoice_id ? html`<div class="ibox"><input value="${d.customer_name || ''}" disabled></div><input type="hidden" name="customer_id" value="${d.customer_id || ''}">` : comboField('customer_id', d.customer_id || '', { options: customers.map(c => ({ value: c.id, label: c.name, sub: [c.code, c.vat_no].filter(Boolean).join(' · ') })), placeholder: d.inv_type === 'simplified' ? t('inv.walk_in') : t('common.select'), disabled: ro }), { req: d.inv_type === 'standard', cls: 'span2' })}
+      ${field(t('common.customer'), d.ref_invoice_id ? html`<div class="ibox"><input value="${d.customer_name || ''}" disabled></div><input type="hidden" name="customer_id" value="${d.customer_id || ''}">` : comboField('customer_id', d.customer_id || '', { options: customers.map(c => ({ value: c.id, label: c.name, sub: [c.code, c.phone, c.vat_no].filter(Boolean).join(' · ') })), placeholder: d.inv_type === 'simplified' ? t('inv.walk_in') : t('common.select'), disabled: ro }), { req: d.inv_type === 'standard', cls: 'span2' })}
       ${d.inv_type === 'simplified' && d.kind === 'invoice' ? html`${field(t('inv.buyer_name'), input('buyer_name', d.buyer_name || '', { disabled: ro, ph: t('common.optional') }), { hint: t('inv.buyer_hint') })}${field(t('inv.buyer_phone'), input('buyer_phone', d.buyer_phone ?? ((d.buyer || {}).phone || ''), { disabled: ro, ph: t('common.optional'), attrs: 'dir="ltr" inputmode="tel" maxlength="30"' }))}` : ''}
       ${field(t('common.date'), dateInput('date', d.date, { disabled: ro }), { req: true })}
       ${d.kind !== 'credit' ? field(t('common.due_date'), dateInput('due_date', d.due_date, { disabled: ro, min: d.date })) : ''}
@@ -147,7 +148,7 @@ export async function render(host, ctx) {
     const dp = parseFloat((g('disc').value || '').replace(',', '.')); l.disc_pct = dp > 0 ? Math.min(10000, Math.round(dp * 100)) : 0;
     if (g('width_cm')) { l.width_cm = parseInt(g('width_cm').value, 10) || null; l.height_cm = parseInt(g('height_cm').value, 10) || null; } };
   if (!ro) {
-    const wireHeader = () => wireForm(form, name => { dirty(); if (name === 'inv_type') { const v = readForm(form); Object.assign(d, { inv_type: v.inv_type, customer_id: +v.customer_id || null, date: v.date, due_date: v.due_date || null, supply_date: v.supply_date || null, payment_means: v.payment_means }); const nf = el(String(header())); form.replaceWith(nf); form = nf; wireHeader(); } });
+    const wireHeader = () => { if (!d.ref_invoice_id) wireCustomerCombo(form, customers, { onChange: () => dirty() }); wireForm(form, name => { dirty(); if (name === 'inv_type') { const v = readForm(form); Object.assign(d, { inv_type: v.inv_type, customer_id: +v.customer_id || null, date: v.date, due_date: v.due_date || null, supply_date: v.supply_date || null, payment_means: v.payment_means }); const nf = el(String(header())); form.replaceWith(nf); form = nf; wireHeader(); } }); };
     wireHeader();
     tbody.addEventListener('input', e => { const tr = e.target.closest('tr[data-i]'); if (tr && e.target.name) { readRow(tr); recalc(); dirty(); } });
     tbody.addEventListener('change', e => { const n = e.target.name || ''; const tr = e.target.closest('tr[data-i]'); if (!tr) return; const l = st.lines[+tr.dataset.i];

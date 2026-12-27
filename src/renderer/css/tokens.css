@@ -1,12 +1,15 @@
 /* ===== AdShop design tokens (shared by light & dark; identical structure) ===== */
-@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Regular.woff2") format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Medium.woff2") format("woff2");font-weight:500;font-display:block}
-@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-SemiBold.woff2") format("woff2");font-weight:600;font-display:block}
-@font-face{font-family:"Plex Arabic";src:url("../fonts/IBMPlexSansArabic-Bold.woff2") format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Regular.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Medium.woff2") format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-SemiBold.woff2") format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"Cairo";src:url("../fonts/Cairo-Bold.woff2") format("woff2");font-weight:700;font-display:block}
 
 :root{
   /* shape / space / motion (shared by both themes) */
-  --r-2xs:4px; --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:var(--r-lg) /* pill shapes follow theme radius: full in rounded themes, sharper in أحادي */; --r-round:50%;
+  /* ONE radius scale per theme (base --radius in palettes.css: emerald 16, clay 8, mono 6, default 14).
+   Roles: control=buttons/inputs, item=menu/list/nav rows (concentric inside window), card, window=modal/drawer/popover, chip. */
+  --radius:14px; --r-2xs:max(2px,calc(var(--radius) - 12px)); --r-xs:max(2px,calc(var(--radius) - 8px)); --r-sm:max(3px,calc(var(--radius) - 4px)); --r-md:max(4px,calc(var(--radius) - 2px)); --r-lg:var(--radius); --r-xl:calc(var(--radius) + 4px);
+  --r-control:var(--r-lg); --r-item:max(2px,calc(var(--r-lg) - 4px)); --r-card:var(--r-xl); --r-window:var(--r-xl); --r-chip:var(--r-lg); --r-pill:var(--r-lg); --r-round:50%;
   /* sizes */ --ic-sm:16px; --ic-md:20px; --ic-lg:24px; --control-h-sm:32px; --control-h-lg:48px;
   --s05:2px; --s1:4px; --s15:6px; --s2:8px; --s25:10px; --s3:12px; --s35:14px; --s4:16px; --s5:20px; --s6:24px; --s7:28px; --s8:32px; --s9:36px; --s12:48px; --s14:56px; --s16:64px; --s18:72px;
   --fs-3xs:10px; --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-lgx:18px; --fs-3xl:30px; --fs-4xl:34px; --ring-w:3px; --focus-danger:0 0 0 var(--ring-w) color-mix(in oklch,var(--danger) 20%,transparent); --ring-soft:0 0 0 var(--ring-w) var(--accent-soft);
@@ -14,7 +17,7 @@
   --dur:150ms; --dur-fast:100ms; --dur-slow:200ms; --dur-page:220ms;
   --icon-stroke:1.75;
   --sidebar-w:264px; --sidebar-w-collapsed:76px; --topbar-h:64px; --control-h:32px; --control-h-sm:28px; --control-h-lg:36px; --item-h:32px; --menu-item-h:32px;
-  --font:"Plex Arabic", system-ui, sans-serif;
+  --font:"Cairo","Segoe UI",system-ui,sans-serif;
 
   /* LIGHT — brand "Ktha Loon": ink (near-black) primary; CMYK only as small accents */
   --cmyk-c:#52AFE6; --cmyk-m:#EB038D; --cmyk-y:#F5F012; --cmyk-k:#11100D;

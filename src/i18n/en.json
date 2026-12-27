@@ -203,7 +203,10 @@
     "dirty_q": "Leave this page without saving your changes?",
     "list_sep": ", ",
     "hijri_suffix": "AH",
-    "as_of": "As of"
+    "as_of": "As of",
+    "customer_search_ph": "Search customer by name/phone or type a new name…",
+    "create_customer": "Create new customer",
+    "customer_created": "Customer created and linked"
   },
   "status": {
     "draft": "Draft",
@@ -409,7 +412,13 @@
     "job_sheet": "Job Sheet",
     "qc": "Quality Check",
     "customer_receipt": "Customer Receipt",
-    "receive_hint": "Records a receipt linked to this order; you can change the amount for a partial payment"
+    "receive_hint": "Records a receipt linked to this order; you can change the amount for a partial payment",
+    "link_qt": "Link existing quotation",
+    "link_inv": "Link existing invoice",
+    "link_ph": "Search by document no. or customer…",
+    "unlink": "Unlink",
+    "linked": "Linked",
+    "link_hint": "Picking an existing document fills customer, title and items when empty"
   },
   "qt": {
     "title": "Quotations",
@@ -788,7 +797,7 @@
     "account_sub": "Manage your account info",
     "profile_details": "Profile details",
     "email_addresses": "Email addresses",
-    "phone_numbers": "Phone numbers",
+    "phone_numbers": "Phone number",
     "upload": "Upload",
     "avatar_note": "Recommended size 1:1, up to 10MB",
     "perms_details": "Permission details",
@@ -932,7 +941,11 @@
     "CLOUD_QUEUED": "The main device is offline. The operation is queued and will apply in order when it returns.",
     "CONFLICT": "This record was changed on another device. Refresh and retry.",
     "LOCAL_ONLY": "This operation runs on the main device only.",
-    "SETUP_ON_MAIN": "First setup happens on the main device."
+    "SETUP_ON_MAIN": "First setup happens on the main device.",
+    "LINK_TAKEN": "This document is already linked to another work order ({number})",
+    "LINK_CANCELLED": "Cannot link a cancelled document ({number})",
+    "LINK_CUSTOMER_MISMATCH": "Document customer ({number}) differs from the work order customer",
+    "LINK_MISMATCH": "The chosen quotation and invoice are not linked to each other ({number})"
   },
   "fields": {
     "name": "Name",
@@ -2047,7 +2060,7 @@
     "holiday_arafah": "Day of Arafah",
     "holiday_note": "May shift by one day with moon sighting",
     "holiday_warn": "Note: {d} is {h} (public holiday) — saved anyway",
-    "show_issue": "Issue dates",
+    "show_auto": "Automatic document events",
     "cat_plan": "Tasks & appointments",
     "cat_pay": "Payments due",
     "cat_ops": "Delivery & quotes",

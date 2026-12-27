@@ -21,6 +21,8 @@ export const CATEGORIES = [
   ['issue', '--text-3', []],
 ];
 export const ACTIONABLE = new Set(CATEGORIES.filter(c => c[0] !== 'issue').flatMap(c => c[2]));
+// Sami rule: default calendar/dashboard = his appointments/tasks + VAT + holidays only
+export const OWN_EVENTS = new Set(['task', 'appointment', 'vat_return', 'holiday']);
 export const categoryOf = e => (CATEGORIES.find(c => c[2].includes(e.type)) || CATEGORIES[6])[0];
 export const categoryColor = cat => `var(${(CATEGORIES.find(c => c[0] === cat) || CATEGORIES[6])[1]})`;
 export const EVENT_GROUPS = CATEGORIES.map(([g, , types]) => [g, types]);
@@ -188,7 +190,7 @@ export function appointmentSection({ entityType, entityId = null, kinds = APPT_K
     <div class="card-b stack" data-appts></div></div>`);
   const list = $('[data-appts]', box);
   const draw = () => {
-    box.classList.toggle('empty', !rows.length);
+    box.classList.toggle('is-empty', !rows.length);
     list.innerHTML = String(rows.length ? rows.map((r, i) => html`<div class="appt-row" data-i="${i}">
       <i class="cal-dot" style="background:${raw(r.color || 'var(--chart-b)')}"></i>
       ${select('appt_kind_' + i, kinds.map(k => ({ value: k, label: t('cal.appt_' + k) })), r.kind)}

@@ -1,4 +1,4 @@
-import { comboField } from '../lib/kit.js';
+import { customerCombo, wireCustomerCombo, customerNameOf } from '../lib/party.js';
 import { html, raw, $, el } from '../lib/dom.js';
 import { ic } from '../lib/icons.js';
 import { t, getLang } from '../lib/i18n.js';
@@ -18,10 +18,10 @@ export async function render(host, ctx) {
   const vatOn = () => !!$('[name=vat_enabled]', host)?.checked;
   host.innerHTML = String(html`${pageHead({ crumbs: [{ label: t('qt.title'), href: '/quotations' }, { label: isNew ? t('common.new') : q.number }], title: isNew ? t('qt.new') : t('doctypes.quotation'), no: q.number || '', status: isNew ? '' : chip(q.status),
     actions: html`${btn(t('common.back'), { kind: 'ghost', act: 'back' })}${!isNew && editable ? btn(t('qt.mark'), { icon: 'tag', act: 'status' }) : ''}${!isNew && can('quotations', 'print') ? btn(t('common.print'), { icon: 'printer', act: 'print' }) : ''}${!isNew && ['draft', 'sent'].includes(q.status) && can('quotations', 'edit') ? btn(t('qt.approve'), { icon: 'check-circle', act: 'approve' }) : ''}${!isNew && ['accepted', 'converted'].includes(q.status) && !q.invoice_id && can('invoices', 'create') ? btn(t('qt.to_invoice'), { icon: 'invoice', act: 'to-inv' }) : ''}${!isNew && ['accepted', 'converted'].includes(q.status) && !q.work_order_id && can('work_orders', 'create') ? btn(t('qt.to_wo'), { icon: 'orders', act: 'convert' }) : ''}${q.work_order_id ? html`<a class="btn btn-secondary" href="#/work-orders/${q.work_order_id}">${raw(ic('orders', 'sm'))}<span>${t('qt.converted_to', { no: q.wo_number || '' })}</span></a>` : ''}${q.invoice_id ? html`<a class="btn btn-secondary" href="#/invoices/${q.invoice_id}">${raw(ic('invoice', 'sm'))}<span>${t('qt.invoiced_as', { no: q.invoice_number || t('status.draft') })}</span></a>` : ''}${editable ? btn(t('common.save'), { kind: 'primary', icon: 'save', act: 'save' }) : ''}` })}
-  <div class="col" style="gap:var(--s4)">
+  <div class="col" style="gap:var(--s3)">
     <form class="card" data-form novalidate autocomplete="off"><div class="card-h"><h3>${t('qt.info')}</h3><span class="faint xs">${ro ? '' : t('common.required_note')}</span></div>
       <div class="card-b grid4">
-        ${field(t('qt.customer_link'), comboField('customer_id', q.customer_id || '', { options: customers.map(c => ({ value: c.id, label: c.name, sub: [c.code, c.vat_no].filter(Boolean).join(' · '), c })), placeholder: t('qt.customer_link_ph'), disabled: ro }), { cls: 'span2', hint: t('qt.customer_link_hint') })}${field(t('common.customer'), input('customer_name', q.customer_name, { disabled: ro }), { req: true, cls: 'span2' })}${field(t('common.customer_phone'), input('customer_phone', q.customer_phone, { disabled: ro, attrs: 'dir="ltr"' }))}${field(t('qt.customer_vat'), input('customer_vat', q.customer_vat, { disabled: ro, attrs: 'dir="ltr"' }))}
+        ${field(t('common.customer'), customerCombo(customers, q.customer_id, q.customer_name, { disabled: ro }), { req: true, cls: 'span2', hint: t('qt.customer_link_hint') })}${field(t('common.customer_phone'), input('customer_phone', q.customer_phone, { disabled: ro, attrs: 'dir="ltr"' }))}${field(t('qt.customer_vat'), input('customer_vat', q.customer_vat, { disabled: ro, attrs: 'dir="ltr"' }))}
         ${field(t('common.title'), input('title', q.title, { disabled: ro }), { cls: 'span2' })}${field(t('common.date'), dateInput('date', q.date, { disabled: ro }), { req: true })}${field(t('qt.valid_until'), dateInput('valid_until', q.valid_until, { disabled: ro }))}
       </div></form>
     <div class="card" data-items-card><div class="card-h"><h3>${raw(ic('quote', 'sm'))}${t('common.items')}</h3>${check('vat_enabled', !!q.vat_enabled, `${t('qt.vat_toggle')} ${rate / 100}%`, { disabled: ro })}</div>
@@ -32,7 +32,8 @@ export async function render(host, ctx) {
   host.querySelector('.col').append(appt.el);
   const form = $('[data-form]', host), itemsCard = $('[data-items-card]', host);
   if (!ro) {
-    wireForm(form, name => { dirty = true; if (name === 'customer_id') { const c = customers.find(x => String(x.id) === $('[name=customer_id]', form).value); if (c) { for (const [k, v] of [['customer_name', c.name], ['customer_phone', c.phone], ['customer_vat', c.vat_no]]) { const i = $(`[name=${k}]`, form); if (i && v) i.value = v; } } } });
+    wireForm(form, () => { dirty = true; });
+    wireCustomerCombo(form, customers, { fill: { customer_phone: 'phone', customer_vat: 'vat_no' }, onChange: () => { dirty = true; } });
     const recalc = wireItems(itemsCard, { rate, vatOn, onChange: x => { dirty = true; $('[data-totals]', host).innerHTML = String(totalsBox(x, rate, 'qt.' + (q.id || 'new'))); } });
     $('[name=vat_enabled]', itemsCard).addEventListener('change', recalc);
   }
@@ -40,7 +41,7 @@ export async function render(host, ctx) {
     const v = readForm(form); const it = readItems(itemsCard);
     if (it.error) { showError(itemsCard, it.error); return; }
     await busy(b, async () => {
-      try { const id = await call('qt.save', { ...v, id: q.id, valid_until: v.valid_until || null, terms: $('[name=terms]', itemsCard).value, vat_enabled: vatOn(), items: it.items }); await appt.save(id); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/quotations/' + id); }
+      try { const id = await call('qt.save', { ...v, customer_id: +v.customer_id || null, customer_name: customerNameOf(form), id: q.id, valid_until: v.valid_until || null, terms: $('[name=terms]', itemsCard).value, vat_enabled: vatOn(), items: it.items }); await appt.save(id); dirty = false; toast('success', t('common.saved')); ctx.refreshBadges(); ctx.go('/quotations/' + id); }
       catch (e) { showError(e.params?.field === 'items' ? itemsCard : form, e); }
     });
   };

@@ -11,7 +11,7 @@ AdShop bundles the following open-source components. Full license texts ship nex
 | TanStack Virtual (`@tanstack/virtual-core`) | 3.22.2 | MIT | `src/renderer/vendor/tanstack/virtual-core.mjs` | `src/renderer/vendor/tanstack/LICENSE` |
 | PDF.js | — | Apache-2.0 | `src/renderer/vendor/pdfjs/` | `src/renderer/vendor/pdfjs/LICENSE` |
 | sql.js | 1.13 | MIT | `node_modules/sql.js` | package |
-| IBM Plex Sans Arabic | — | SIL OFL 1.1 | `src/renderer/fonts/` | font files |
+| Cairo (SIL OFL 1.1, OFL-Cairo.txt) | — | SIL OFL 1.1 | `src/renderer/fonts/` | font files |
 | Color theme palettes (WhatsApp, Claude, Vercel) | — | MIT (adapted from `Kiranism/next-shadcn-dashboard-starter` theme values, mapped onto this app's tokens) | `src/renderer/css/palettes.css`, `src/renderer/js/lib/palettes.js` | below |
 | Command palette scoring | — | MIT (algorithm idea from `command-score` / cmdk; own implementation) | `src/renderer/js/lib/fuzzy.js` | — |
 

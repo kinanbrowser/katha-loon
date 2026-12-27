@@ -74,7 +74,7 @@
 .cb .cb-car svg{transition:transform var(--dur) var(--ease)}.cb.open .cb-car svg{transform:rotate(180deg)}
 .cb.is-disabled{background:var(--surface-2)}.cb.is-disabled .cb-x,.cb.is-disabled .cb-car{display:none}
 .cb-pop{position:fixed;z-index:85;max-height:320px;overflow:auto;max-width:520px;background:var(--popover);color:var(--popover-fg);border:0;border-radius:var(--r-lg);box-shadow:var(--shadow-2),0 0 0 1px color-mix(in oklch,var(--text) 10%,transparent);padding:4px;animation:pop var(--dur-fast) var(--ease) both;transform-origin:top center}
-.cb-it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:max(2px,calc(var(--r-lg) - 4px));cursor:pointer;min-height:32px;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.cb-it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-item);cursor:pointer;min-height:32px;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
 .cb-it b{display:block;font-weight:500;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb-it small{display:block;font-size:var(--fs-xs);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb-it.on{background:var(--accent-soft);color:var(--accent-text)}.cb-it.cur b{color:var(--accent-text);font-weight:600}.cb-it>svg:last-child{color:var(--accent-text)}
@@ -556,7 +556,7 @@ span.mono,span.num,.t td.n>b.mono{direction:ltr;unicode-bidi:isolate}
 .pour.full:hover .pr-fill{background:var(--surface-3)}
 .pour:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pour[hidden]{display:none}
-.pour.in-box{flex:none;height:calc(var(--control-h) - 8px);margin-inline:auto 3px;border-radius:max(2px,calc(var(--r-lg) - 4px))}
+.pour.in-box{flex:none;height:calc(var(--control-h) - 8px);margin-inline:auto 3px;border-radius:var(--r-item)}
 .toolbar>.ibox{overflow:visible}
 /* toolbar filters shrink before anything wraps */
 .toolbar>.ibox{width:auto;flex:0 1 260px;min-width:190px}
@@ -884,8 +884,29 @@ select.input.select{appearance:none;padding-inline-end:calc(var(--s8) + var(--s0
 [data-mini-cal]{height:100%}
 .wdg[data-w="calendar"] .wb{padding:var(--s3)}
 .mini-cal{display:grid;grid-template-rows:auto auto 1fr;gap:var(--s1);height:100%;min-height:0}
-.mini-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
-.mini-card{display:flex;flex-direction:column;gap:0;align-items:flex-start;text-align:start;min-width:0;padding:var(--s15) var(--s25);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2);color:var(--text);cursor:pointer;font:inherit}
+.mini-cards{display:grid;grid-template-columns:repeat(var(--mc-cols,3),minmax(0,1fr));gap:var(--s2)}
+.mini-card{display:flex;flex-direction:column;gap:0;align-items:flex-start;text-align:start;min-width:0;overflow:hidden;padding:var(--s15) var(--s25);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2);color:var(--text);cursor:pointer;font:inherit}
+.mini-card.overdue{border-inline-start:3px solid var(--danger)}
+.mini-card.more{align-items:center;justify-content:center;color:var(--accent-text)}
+/* auto-shrink tiers: more appointments (or a narrower widget) = smaller cards */
+.mini-cards.sz-lg .mini-card{height:58px}
+.mini-card>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-cards.sz-md{gap:var(--s15)}
+.mini-cards.sz-md .mini-card{height:52px}
+.mini-cards.sz-sm .mini-card{height:38px}
+.mini-cards.sz-xs .mini-card{height:34px}
+.mini-cards.sz-md .mini-card{padding:var(--s1) var(--s2);border-radius:var(--r-md)}
+.mini-cards.sz-md .mini-card>b{font-size:var(--fs-md)}
+.mini-cards.sz-sm,.mini-cards.sz-xs{gap:var(--s1)}
+.mini-cards.sz-sm .mini-card{padding:var(--s05) var(--s2);border-radius:var(--r-md)}
+.mini-cards.sz-sm .mini-card-t{font-size:var(--fs-3xs)}
+.mini-cards.sz-sm .mini-card>b{font-size:var(--fs-sm);line-height:1.15}
+.mini-cards.sz-sm .mini-card-s{display:none}
+.mini-cards.sz-xs .mini-card{padding:var(--s05) var(--s15);border-radius:var(--r-sm)}
+.mini-cards.sz-xs .mini-card-t{font-size:var(--fs-3xs);gap:var(--s1)}
+.mini-cards.sz-xs .mini-card-t i{width:6px;height:6px}
+.mini-cards.sz-xs .mini-card>b{font-size:var(--fs-xs);line-height:1.15}
+.mini-cards.sz-xs .mini-card>b small,.mini-cards.sz-xs .mini-card-s,.mini-cards.sz-xs .mini-card-od{display:none}
 .mini-card:hover{border-color:var(--border-strong);background:var(--surface-3)}
 .mini-card:focus-visible{outline:none;box-shadow:0 0 0 var(--ring-w) var(--focus)}
 .mini-card.none{grid-column:1/-1;align-items:center;color:var(--text-3);font-size:var(--fs-xs);cursor:default}
@@ -904,10 +925,10 @@ select.input.select{appearance:none;padding-inline-end:calc(var(--s8) + var(--s0
 .mini-day.out{opacity:.45}
 .mini-day.today{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .mini-day.today .mini-dh b{color:var(--accent-text)}
-.mini-dh{display:flex;align-items:baseline;gap:4px;line-height:1;min-width:0;height:14px}
+.mini-dh{display:flex;align-items:baseline;gap:4px;line-height:1;min-width:0;height:12px}
 .mini-dh b{font-size:var(--fs-md);font-weight:700;font-variant-numeric:tabular-nums}
 .mini-hijri{font-size:var(--fs-3xs);color:var(--text-3);white-space:nowrap}
-.mini-chip{display:flex;align-items:center;gap:3px;max-width:100%;padding:0 4px;border:1px solid color-mix(in oklch,var(--ev) 25%,transparent);background:color-mix(in oklch,var(--ev) 10%,transparent);border-radius:var(--r-2xs);font-size:var(--fs-3xs);line-height:1.1;height:12px;color:var(--text)}
+.mini-chip{display:flex;align-items:center;gap:3px;max-width:100%;padding:0 4px;border:1px solid color-mix(in oklch,var(--ev) 25%,transparent);background:color-mix(in oklch,var(--ev) 10%,transparent);border-radius:var(--r-2xs);font-size:var(--fs-3xs);line-height:1.1;height:11px;color:var(--text)}
 .mini-chip .ellipsis{flex:1;min-width:0}
 .mini-chip b{flex:none;font-size:var(--fs-3xs);color:var(--text-3)}
 
@@ -918,8 +939,8 @@ select.input.select{appearance:none;padding-inline-end:calc(var(--s8) + var(--s0
 form .stack,.modal-b .stack{gap:var(--s3)}
 .grid2,.grid3{gap:var(--s3) var(--s4)}
 .appt-card{margin-top:var(--s3)}
-.appt-card.empty .card-b{display:none}
-.appt-card.empty .card-h{border-bottom:0;min-height:44px}
+.appt-card.is-empty .card-b{display:none}
+.appt-card.is-empty .card-h{border-bottom:0;min-height:44px}
 .appt-row{align-items:center}
 .appt-row .input,.appt-row .select{height:36px}
 
@@ -928,6 +949,100 @@ form .stack,.modal-b .stack{gap:var(--s3)}
 .cb-it.cur{background:var(--accent-soft);color:var(--accent-text)}
 .cb-it.cur:hover{background:color-mix(in oklch,var(--accent-soft) 70%,var(--accent))}
 .appt-card{align-self:start;width:100%}
-.appt-card.empty .card-h .faint{display:none}
+.appt-card.is-empty .card-h .faint{display:none}
 .appt-card .card-h{flex-wrap:nowrap}
 .appt-card .card-h h3{white-space:nowrap}
+
+/* compact professional forms (owner 2026-12-27: gaps still large) — whole program:
+   tighter section padding/gaps, labels tight to controls, smaller notes default,
+   sensible page width so fields never stretch across a huge empty row. */
+.page{max-width:1320px}
+.page-h{margin-bottom:var(--s3)}
+.card-h{padding:var(--s25) var(--s3);min-height:44px}
+.card-b{padding:var(--s3)}
+form .card-b,.modal-b .card-b{padding:var(--s3)}
+.grid2,.grid3,.grid4{gap:var(--s25) var(--s3)}
+.field{gap:var(--s1)}
+.field>label,.field>.lbl{min-height:0;font-size:var(--fs-xs);line-height:1.35}
+.field textarea.input{min-height:52px;padding-block:var(--s15)}
+form .stack,.modal-b .stack{gap:var(--s25)}
+.doc{gap:var(--s3)}
+.col{gap:var(--s3)}
+form.card{max-width:1060px}
+.appt-card{max-width:1060px}
+.appt-card.is-empty .card-b{display:none!important}
+.appt-card.is-empty{height:auto;min-height:0}
+
+/* work-order link chips (existing quotation/invoice) */
+.link-chips{display:flex;flex-wrap:wrap;gap:var(--s2);grid-column:1/-1}
+.link-chips:empty{display:none}
+.link-chips .chip a{color:inherit;font-weight:600}
+.chip-x{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:0;border-radius:var(--r-pill);background:transparent;color:inherit;cursor:pointer;padding:0}
+.chip-x:hover{background:color-mix(in oklch,var(--accent) 18%,transparent)}
+
+/* profile rows close together, expand downward (Clerk reference); compact gaps whole program */
+.acct-main{padding:var(--s4) var(--s5)}
+.acct-main-h{padding-bottom:var(--s25)}
+.acct-row{padding:var(--s25) 0;gap:var(--s3)}
+.acct-row h4{padding-top:var(--s2)}
+.acct-upd{gap:var(--s3);padding:var(--s4);border:0}
+.ct-card-in{padding:var(--s4);gap:var(--s25)}
+.acct-sum b{font-size:var(--fs-md)}
+.stack{gap:var(--s3)}
+.empty{padding:var(--s6) var(--s4)}
+.acct{align-self:start;height:auto}
+.acct-main>[data-pane]{display:block}
+.acct-main>[data-pane][hidden]{display:none}
+.acct{height:fit-content;min-height:0}
+.ct-card[hidden]{display:none}
+
+/* alignment audit (Sami 2026-12-27): one inset per surface, shared baselines */
+/* profile: value/add/password rows share the same start inset; update card framed like add cards */
+.ct-row{padding-inline:var(--s3)}
+.acct-upd{border:1px solid var(--border)}
+.acct-side-h{padding-inline:var(--s3)}
+.acct-side-f{padding-inline:var(--s3)}
+/* notifications: panel keeps its width, rows keep their padding vs .menu button */
+.menu.notify-panel{width:min(380px,calc(100vw - 24px));max-width:min(380px,calc(100vw - 24px))}
+.menu .np-it{padding:var(--s2) var(--s3);gap:var(--s3);width:100%}
+.np-h .btn{width:auto}
+/* dashboard widgets: one content inset (16) matching header */
+.wdg[data-w="calendar"] .wb{padding:var(--s4)}
+.wdg .wb .chart{padding:0}
+.wdg .wb .st-list{padding:0}
+.wdg .wb.flush .t th:first-child,.wdg .wb.flush .t td:first-child{padding-inline-start:var(--s4)}
+.wdg .wb.flush .t th:last-child,.wdg .wb.flush .t td:last-child{padding-inline-end:var(--s4)}
+/* dialogs/drawers: footer inset = body inset */
+.modal-f{padding-inline:var(--s6)}
+.drawer .modal-f{padding-inline:var(--s5)}
+/* calendar: weekday label aligns with day number inset; toolbar = grid inset */
+.cal-wd span{text-align:start;padding-inline:calc(var(--s3) + var(--s2))}
+.cal-grid .cal-wd{padding-inline:0}
+.cal-bar{padding-inline:var(--s3)}
+.cal-more{padding-inline-start:var(--s15)}
+/* menus: header aligns with item icons */
+.menu .mh{padding-inline:calc(var(--s1) + var(--s2))}
+/* segmented/tabs height = button height 32 */
+.seg,.tabs{padding:2px}
+.seg button,.tabs button{height:26px;margin:0}
+/* toggle thumb centered */
+.tgl .tr i{top:1.2px;inset-inline-start:1.2px}
+.tgl input:checked+.tr i{inset-inline-start:calc(100% - var(--tk) - 1.2px)}
+/* lines table: scroll instead of clip, first/last cells keep line padding, amounts align with first input row */
+.lines-wrap{overflow-x:auto}
+.lines th:first-child,.lines td:first-child{padding-inline-start:6px}
+.lines th:last-child,.lines td:last-child{padding-inline-end:6px}
+.lines td{vertical-align:top}
+.lines .amt{height:38px}
+/* list tables: last header aligns with its cells; actions hug the end edge */
+.tbl-wrap.grid .t th:last-child{padding-inline-end:var(--s5)}
+.ract{justify-content:flex-end}
+/* forms: header card width = lines card; label min height; textarea inset = input */
+form.card{max-width:none}
+.field>label,.field>.lbl{min-height:18px}
+textarea.input{padding-inline:var(--s3)}
+/* sidebar guide line through group icon center; collapsed rhythm */
+/* combo sub-line aligns with title */
+.cb-it small{direction:ltr;unicode-bidi:isolate;text-align:start}
+.nav .gitems{margin-inline-start:calc(var(--s2) + 8px)}
+.cb-pop{max-width:min(560px,calc(100vw - 16px))}

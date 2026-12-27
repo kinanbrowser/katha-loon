@@ -25,10 +25,10 @@ test('dated entities surface; reschedule safe dates only', async () => {
   const core = salesSetup(await fresh());
   const inv = C.docs.create(core, 'invoice', { date: '2026-12-20', due_date: '2027-01-19', customer_id: core.cust, warehouse_id: core.wh1, lines: [{ product_id: core.pDesign, qty: 1000, unit_price: 100000 }] });
   const evs = cal.events(core, { from: '2026-12-01', to: '2027-02-28' });
-  assert.ok(evs.some(e => e.type === 'invoice_issue' && e.id === inv.id && !e.actionable)); // issue dates hidden by default
+  assert.ok(evs.some(e => e.type === 'invoice_issue' && e.id === inv.id && !e.actionable)); // derived document dates hidden by default (Sami rule)
   assert.ok(evs.filter(e => e.actionable).every(e => cal.ACTIONABLE.has(e.type)));
   const due = evs.find(e => e.type === 'invoice_due' && e.id === inv.id);
-  assert.ok(due && due.movable && due.remaining > 0 && due.actionable);
+  assert.ok(due && due.movable && due.remaining > 0 && !due.actionable); // due date derived: behind toggle, not default
   cal.reschedule(core, { type: 'invoice_due', id: inv.id, date: '2027-01-25' });
   assert.equal(core.db.val('SELECT due_date FROM sales_invoices WHERE id=?', [inv.id]), '2027-01-25');
   assert.throws(() => cal.reschedule(core, { type: 'invoice_issue', id: inv.id, date: '2027-01-25' }), /IMMUTABLE/);

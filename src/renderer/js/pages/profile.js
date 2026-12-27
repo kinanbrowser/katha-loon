@@ -42,14 +42,15 @@ export async function render(host, ctx) {
     <div class="acct-main">
       <div data-pane="profile">
         <div class="acct-main-h"><h3>${t('set.profile_details')}</h3></div>
-        ${row(t('nav.profile'), html`<div class="acct-upd">
+        ${row(t('nav.profile'), html`<div class="ct-row acct-sum"><span class="avatar sm">${avatar ? html`<img src="${avatar}" alt="">` : initials()}</span><span class="col"><b>${u.name}</b><span class="mono faint xs">${u.username}</span></span><button type="button" class="btn btn-ghost btn-sm" data-act="upd" style="margin-inline-start:auto">${t('set.update_profile_title')}</button></div>
+        <div class="ct-card" data-updcard hidden><div class="ct-card-in acct-upd">
           <b class="acct-upd-t">${t('set.update_profile_title')}</b>
           <div class="row" style="gap:var(--s3)"><button type="button" class="avatar lg av-pick" data-act="av" data-av aria-label="${t('set.change_avatar')}">${avatar ? html`<img src="${avatar}" alt="">` : initials()}<span class="av-ov">${raw(ic('camera', 'sm'))}</span></button>
           <div class="col"><div class="row">${btn(t('set.upload'), { icon: 'upload', act: 'av', size: 'sm' })}<button type="button" class="btn btn-ghost btn-sm danger-t" data-act="noav">${t('set.remove_avatar')}</button></div>
           <span class="xs faint">${t('set.avatar_note')}</span></div></div>
           <div class="grid2">${field(t('set.first_name'), input('first_name', first), { req: true })}${field(t('set.last_name'), input('last_name', last))}</div>
-          <div class="acct-upd-f">${btn(t('common.cancel'), { kind: 'ghost', act: 'reset', size: 'sm' })}${btn(t('common.save'), { kind: 'primary', act: 'save', type: 'submit', size: 'sm' })}</div>
-        </div>`)}
+          <div class="acct-upd-f">${btn(t('common.cancel'), { kind: 'ghost', act: 'upd-cancel', size: 'sm' })}${btn(t('common.save'), { kind: 'primary', act: 'save', type: 'submit', size: 'sm' })}</div>
+        </div></div>`)}
         ${row(t('set.email_addresses'), html`<div data-ct="email">${contactRow('email', email)}${addCard('email')}</div>`)}
         ${row(t('set.phone_numbers'), html`<div data-ct="phone">${contactRow('phone', phone)}${addCard('phone')}</div>`)}
         ${row(t('login.password'), html`<div class="ct-row"><button type="button" class="ct-link" data-act="pw">${t('set.set_password')}</button></div>
@@ -83,7 +84,7 @@ export async function render(host, ctx) {
     const add = e.target.closest('[data-ctadd]');
     if (add) return expand($(`[data-ctcard="${add.dataset.ctadd}"]`, form));
     const cm = e.target.closest('[data-ctmenu]');
-    if (cm) { const kind = cm.dataset.ctmenu; return menu(cm, [{ icon: 'trash', label: t(kind === 'email' ? 'set.remove_email' : 'set.remove_phone'), danger: true, run: () => { if (kind === 'email') email = ''; else phone = ''; paintContact(kind); dirty(); } }]); }
+    if (cm) { const kind = cm.dataset.ctmenu; return menu(cm, [{ icon: 'edit', label: t('common.edit'), run: () => { const card = $(`[data-ctcard="${kind}"]`, form); card.querySelector('input').value = kind === 'email' ? email : phone; expand(card); } }, { icon: 'trash', label: t(kind === 'email' ? 'set.remove_email' : 'set.remove_phone'), danger: true, run: () => { if (kind === 'email') email = ''; else phone = ''; paintContact(kind); dirty(); } }]); }
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'ct-cancel') collapse(a.closest('.ct-card'));
     if (a.dataset.act === 'ct-save') {
@@ -93,6 +94,8 @@ export async function render(host, ctx) {
       if (kind === 'email') email = v; else phone = v;
       paintContact(kind); dirty();
     }
+    if (a.dataset.act === 'upd') { const c = $('[data-updcard]', form); c.hidden ? expand(c) : collapse(c); }
+    if (a.dataset.act === 'upd-cancel') collapse($('[data-updcard]', form));
     if (a.dataset.act === 'pw') { const c = $('[data-pwcard]', form); c.hidden ? expand(c) : collapse(c); }
     if (a.dataset.act === 'reset') ctx.go('/profile');
     if (a.dataset.act === 'av') { try { const d = await call('app.pickAvatar'); if (d) { avatar = d; $('[data-av]', form).innerHTML = `<img src="${esc(d)}" alt=""><span class="av-ov">${ic('camera', 'sm')}</span>`; dirty(); } } catch (err) { toast('error', errMsg(err)); } }

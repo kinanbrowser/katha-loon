@@ -188,7 +188,7 @@ function thermal(ctx, inv) {
   const P = ctx.settings.print || {}; const w = Number(ctx.width || P.thermal_width || 80); const c = ctx.settings.company || {};
   const L = ctx.lang; const en = L === 'en'; const fs = w === 58 ? 7.4 : 8.6;
   const kind = inv.kind === 'credit' ? 'credit' : inv.kind === 'debit' ? 'debit' : inv.inv_type === 'simplified' ? 'simplified' : 'tax_invoice';
-  const font = wt => `url("file://${require('path').join(ctx.fontDir, `IBMPlexSansArabic-${wt}.woff2`).replace(/\\/g, '/')}")`;
+  const font = wt => `url("file://${require('path').join(ctx.fontDir, `Cairo-${wt}.woff2`).replace(/\\/g, '/')}")`;
   const lines = inv.lines.map(l => `<div class="it"><div class="nm">${esc(l.description)}</div><div class="row"><span class="num">${esc(fmtQty(l.billable_qty))} × ${fmtMoney(l.unit_price)}${l.line_discount + l.doc_discount ? ` − ${fmtMoney(l.line_discount + l.doc_discount)}` : ''}</span><b class="num">${fmtMoney(l.total)}</b></div></div>`).join('');
   const qr = inv.zatca && inv.zatca.qr ? qrSvg(inv.zatca.qr, w === 58 ? 34 : 42) : '';
   const height = Math.max(160, 124 + inv.lines.length * 9 + (qr ? 48 : 0) + (inv.kind !== 'invoice' ? 10 : 0));

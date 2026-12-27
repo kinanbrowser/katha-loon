@@ -9,7 +9,7 @@ import { can, prefs } from '../lib/state.js';
 import { btn, seg, menu, toast, confirmDialog, emptyState } from '../lib/ui.js';
 import { fmtMoney, greg, hijri, todayISO, addDays, monthName } from '../lib/fmt.js';
 import { pageHead } from './common.js';
-import { CATEGORIES, ACTIONABLE, categoryOf, categoryColor, dedupeEvents, chipLabel, shortLabel, typeLabel, eventColor, eventTitle, eventTip, dateTip, taskForm, colorPicker } from '../lib/cal.js';
+import { CATEGORIES, ACTIONABLE, OWN_EVENTS, categoryOf, categoryColor, dedupeEvents, chipLabel, shortLabel, typeLabel, eventColor, eventTitle, eventTip, dateTip, taskForm, colorPicker } from '../lib/cal.js';
 
 const D = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); };
 const iso = d => d.toISOString().slice(0, 10);
@@ -20,15 +20,15 @@ export async function render(host, ctx) {
   let view = prefs.get('cal.view', 'month');
   let cursor = /^\d{4}-\d{2}-\d{2}$/.test(ctx.query.date || '') ? ctx.query.date : todayISO();
   let hidden = new Set(prefs.get('cal.hiddenCats', []));
-  let showIssue = !!prefs.get('cal.showIssue', false);
+  let showAuto = !!prefs.get('cal.showAuto', false); // derived document events, off by default (Sami rule)
   let events = [];
   // default: actionable dates only, deduped per record/day, category filters
-  const visible = () => dedupeEvents(events.filter(e => (showIssue || ACTIONABLE.has(e.type)) && !hidden.has(categoryOf(e))));
+  const visible = () => dedupeEvents(events.filter(e => (showAuto || OWN_EVENTS.has(e.type)) && !hidden.has(categoryOf(e))));
   const range = () => view === 'month' ? [monthGrid(cursor)[0], monthGrid(cursor)[41]]
     : view === 'week' ? [weekStart(cursor), addDays(weekStart(cursor), 6)] : [cursor, cursor];
   const title = () => view === 'month' ? monthName(cursor.slice(0, 7), getLang())
     : view === 'week' ? `${greg(weekStart(cursor))} — ${greg(addDays(weekStart(cursor), 6))}` : `${greg(cursor)} · ${hijri(cursor, getLang())}`;
-  const evChip = e => html`<button type="button" class="cal-ev ${e.date < todayISO() && ACTIONABLE.has(e.type) && e.type !== 'holiday' ? 'overdue' : ''}" draggable="${e.movable ? 'true' : 'false'}" data-ev="${e.key}" data-ctip="${eventTip(e)}" style="--ev:${raw(eventColor(e))}" aria-label="${typeLabel(e.type)} ${chipLabel(e)}">
+  const evChip = e => html`<button type="button" class="cal-ev ${e.date < todayISO() && OWN_EVENTS.has(e.type) && e.type !== 'holiday' ? 'overdue' : ''}" draggable="${e.movable ? 'true' : 'false'}" data-ev="${e.key}" data-ctip="${eventTip(e)}" style="--ev:${raw(eventColor(e))}" aria-label="${typeLabel(e.type)} ${chipLabel(e)}">
     <i></i>${e.type === 'holiday' ? raw(ic('flag', 'xs')) : ''}<span class="ellipsis">${e.time ? html`<b class="mono">${e.time}</b> ` : ''}${chipLabel(e)}</span></button>`;
   const dayCell = (date, big) => {
     const evs = visible().filter(e => e.date === date);
@@ -52,9 +52,9 @@ export async function render(host, ctx) {
       ${can('tasks', 'create') ? btn(t('cal.add_task'), { kind: 'primary', icon: 'plus', act: 'new-task' }) : ''}` })}
     <div class="card cal-card">
       <div class="toolbar cal-bar"><b class="cal-title">${title()}</b><span class="faint xs">${t('cal.events_n', { n: visible().length })} · ${greg(from)} — ${greg(to)}</span><span class="grow"></span>
-      <button type="button" class="btn btn-secondary btn-sm ${showIssue ? 'on' : ''}" data-act="issue" aria-pressed="${showIssue}">${raw(ic('eye', 'sm'))}${t('cal.show_issue')}</button></div>
+      <button type="button" class="btn btn-secondary btn-sm ${showAuto ? 'on' : ''}" data-act="issue" aria-pressed="${showAuto}">${raw(ic('eye', 'sm'))}${t('cal.show_auto')}</button></div>
       ${body}
-      <div class="cal-legend">${CATEGORIES.filter(([g]) => g !== 'issue' || showIssue).map(([g]) => html`<button type="button" class="cal-lt ${hidden.has(g) ? 'off' : ''}" data-cat="${g}" aria-pressed="${!hidden.has(g)}"><i style="background:${raw(categoryColor(g))}"></i>${t('cal.cat_' + g)}</button>`)}</div>
+      <div class="cal-legend">${CATEGORIES.filter(([g]) => showAuto || ['plan', 'vat', 'holiday'].includes(g)).map(([g]) => html`<button type="button" class="cal-lt ${hidden.has(g) ? 'off' : ''}" data-cat="${g}" aria-pressed="${!hidden.has(g)}"><i style="background:${raw(categoryColor(g))}"></i>${t('cal.cat_' + g)}</button>`)}</div>
     </div>`);
   };
   const load = async () => {
@@ -112,7 +112,7 @@ export async function render(host, ctx) {
         return load();
       }
       if (act === 'new-task') return taskForm({ date: cursor, onSaved: load });
-      if (act === 'issue') { showIssue = !showIssue; prefs.set('cal.showIssue', showIssue); return draw(); }
+      if (act === 'issue') { showAuto = !showAuto; prefs.set('cal.showAuto', showAuto); return draw(); }
     }
     const day = e.target.closest('[data-date]');
     if (day) createMenu(day, day.dataset.date);
@@ -146,11 +146,25 @@ export async function miniCalendar(host, go) {
   const today = todayISO(); const days = monthGrid(today);
   let events = [];
   try { events = await call('calendar.events', { from: days[0], to: addDays(today, 60) }); } catch (_) { /* no perm */ }
-  const act = dedupeEvents(events.filter(e => ACTIONABLE.has(e.type)));
+  const act = dedupeEvents(events.filter(e => OWN_EVENTS.has(e.type))); // dashboard: his appointments/tasks + VAT + holidays only
   const byDate = {}; for (const e of act) (byDate[e.date] = byDate[e.date] || []).push(e);
   const overdue = act.filter(e => e.date < today && e.type !== 'holiday' && e.date >= addDays(today, -30));
   const upcoming = act.filter(e => e.date >= today && e.type !== 'holiday');
-  const cards = [...overdue.slice(0, 1), ...upcoming].slice(0, 3);
+  const pool = [...overdue, ...upcoming].sort((a, b) => (a.date < today) === (b.date < today) ? a.date.localeCompare(b.date) : a.date < today ? -1 : 1);
+  // Cards shrink automatically as appointments grow (and as the widget
+  // narrows): 3 large · 4 medium · 5–6 compact in 2 rows · 7–9 smallest ·
+  // beyond 9 the last slot becomes a «+N» card to the full calendar.
+  // Total widget height stays the fixed large-card height; the day grid
+  // (1fr) absorbs the difference. Full info always in the hover tooltip.
+  const layout = w => {
+    const n = pool.length;
+    if (!n) return { show: 0, cols: 3, size: 'lg', more: 0 };
+    if (n <= 3) return { show: n, cols: w < 430 ? Math.min(n, 2) : n, size: w < 430 ? 'md' : 'lg', more: 0 };
+    if (n === 4) return { show: 4, cols: w < 440 ? 2 : 4, size: 'md', more: 0 };
+    if (n <= 6) return { show: n, cols: w < 430 ? 2 : 3, size: 'sm', more: 0 };
+    const show = Math.min(n, 9);
+    return { show: n > 9 ? 8 : show, cols: w < 480 ? 3 : 5, size: 'xs', more: n > 9 ? n - 8 : 0 };
+  };
   const card = e => {
     const amt = e.remaining ?? e.amount;
     const sub = [greg(e.date).slice(5), e.party || e.title || e.number].filter(Boolean).join(' · ');
@@ -159,9 +173,14 @@ export async function miniCalendar(host, go) {
       <b class="mono ellipsis">${amt != null ? html`${fmtMoney(amt)} <small>${t('app.currency')}</small>` : (e.party || e.title || chipLabel(e))}</b>
       <span class="mini-card-s ellipsis">${sub}</span></button>`;
   };
+  const cardsHtml = w => {
+    const L = layout(w || 640);
+    if (!L.show) return html`<div class="mini-cards"><div class="mini-card none">${t('cal.no_events')}</div></div>`;
+    const more = L.more ? html`<button type="button" class="mini-card more" data-route="/calendar"><b class="mono">+${L.more}</b><span class="mini-card-s ellipsis">${t('cal.title')}</span></button>` : '';
+    return html`<div class="mini-cards sz-${L.size}" style="--mc-cols:${L.cols}">${pool.slice(0, L.show).map(card)}${more}</div>`;
+  };
   host.innerHTML = String(html`<div class="mini-cal">
-    ${cards.length ? html`<div class="mini-cards">${cards.map(card)}</div>`
-      : html`<div class="mini-cards"><div class="mini-card none">${t('cal.no_events')}</div></div>`}
+    <div data-mini-cards>${cardsHtml(host.clientWidth)}</div>
     <div class="cal-wd mini">${Array.from({ length: 7 }, (_, i) => html`<span>${new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 27 + i)))}</span>`)}</div>
     <div class="mini-days">${days.map(date => { const evs = byDate[date] || []; const e0 = evs[0]; return html`<button type="button" class="mini-day ${date === today ? 'today' : ''} ${date.slice(0, 7) !== today.slice(0, 7) ? 'out' : ''}" data-date="${date}" data-ctip="${dateTip(date, evs)}" aria-label="${greg(date)}">
       <span class="mini-dh"><b class="mono">${+date.slice(8, 10)}</b><span class="mini-hijri">${hijri(date, getLang()).split(' ')[0]}</span></span>
@@ -171,4 +190,15 @@ export async function miniCalendar(host, go) {
     const ev = e.target.closest('[data-route]'); if (ev) return go(ev.dataset.route);
     const day = e.target.closest('[data-date]'); if (day) go('/calendar?date=' + day.dataset.date);
   });
+  // re-shrink/grow cards when the widget is resized/moved (S/M/L, window)
+  if (typeof ResizeObserver !== 'undefined' && pool.length) {
+    let sig = '';
+    const ro = new ResizeObserver(() => {
+      if (!host.isConnected) return ro.disconnect();
+      const L = layout(host.clientWidth || 640); const s = `${L.show}/${L.cols}/${L.size}/${L.more}`;
+      if (s === sig) return; sig = s;
+      const box = host.querySelector('[data-mini-cards]'); if (box) box.innerHTML = String(cardsHtml(host.clientWidth));
+    });
+    ro.observe(host);
+  }
 }

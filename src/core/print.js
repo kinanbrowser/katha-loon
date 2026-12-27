@@ -43,9 +43,9 @@ const Mz = v => (v ? M(v) : '<span class="z">—</span>');
  * (print.accent, a pre-existing print feature) still wins when set. */
 const PRINT_PALETTES = {
   'katha-loon': { radius: 10, accent: '#11100D', accentFg: '#FFFFFF', ink: '#11100D', muted: '#64767A', muted2: '#475A58', faint: '#9AAEAC', border: '#D6D6D2', border2: '#E4E8E7', soft: '#EFEFED', row: '#F7FAF9' },
-  whatsapp: { radius: 10, accent: '#075E54', accentFg: '#FFFFFF', ink: '#111B21', muted: '#5B6B66', muted2: '#3D4F4A', faint: '#93A8A1', border: '#CFE3DC', border2: '#E2EFEA', soft: '#EAF4F1', row: '#F4FAF8' },
-  claude: { radius: 5, accent: '#C96442', accentFg: '#FFFFFF', ink: '#3D3929', muted: '#7A6F5F', muted2: '#5C5245', faint: '#B3A58F', border: '#E3D9C8', border2: '#EFE7D8', soft: '#F3EDE3', row: '#FAF6EF' },
-  vercel: { radius: 5, accent: '#000000', accentFg: '#FFFFFF', ink: '#0A0A0A', muted: '#666666', muted2: '#444444', faint: '#A3A3A3', border: '#E5E5E5', border2: '#EFEFEF', soft: '#F5F5F5', row: '#FAFAFA' },
+  whatsapp: { radius: 12, accent: '#075E54', accentFg: '#FFFFFF', ink: '#111B21', muted: '#5B6B66', muted2: '#3D4F4A', faint: '#93A8A1', border: '#CFE3DC', border2: '#E2EFEA', soft: '#EAF4F1', row: '#F4FAF8' },
+  claude: { radius: 6, accent: '#C96442', accentFg: '#FFFFFF', ink: '#3D3929', muted: '#7A6F5F', muted2: '#5C5245', faint: '#B3A58F', border: '#E3D9C8', border2: '#EFE7D8', soft: '#F3EDE3', row: '#FAF6EF' },
+  vercel: { radius: 4, accent: '#000000', accentFg: '#FFFFFF', ink: '#0A0A0A', muted: '#666666', muted2: '#444444', faint: '#A3A3A3', border: '#E5E5E5', border2: '#EFEFEF', soft: '#F5F5F5', row: '#FAFAFA' },
 };
 function printTheme(settings) {
   const S = settings || {};
@@ -60,7 +60,7 @@ function shell(ctx, { title, number, body, paper, landscape, stamp, lh }) {
   const size = (paper || P.paper || 'A4') + (landscape ? ' landscape' : '');
   const small = paper === 'A5';
   const fontDir = ctx.fontDir;
-  const font = w => `url("file://${path.join(fontDir, `IBMPlexSansArabic-${w}.woff2`).replace(/\\/g, '/')}")`;
+  const font = w => `url("file://${path.join(fontDir, `Cairo-${w}.woff2`).replace(/\\/g, '/')}")`;
   const printed = `${t('common.printed_at', { date: D.greg(ctx.today) + ' ' + ctx.time })} · ${t('common.printed_by', { name: ctx.userName || '' })}`;
   const pageOf = t('common.page_of', { x: '\u0001', y: '\u0002' }).split(/\u0001|\u0002/);
   const pageContent = `${cssStr(pageOf[0])} counter(page) ${cssStr(pageOf[1])} counter(pages) ${cssStr(pageOf[2] || '')}`;

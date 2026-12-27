@@ -134,6 +134,46 @@ function invoiceFromWorkOrder(core, id, x = {}) {
 }
 
 // ---------- work orders ----------
+/** Resolve explicit links to an EXISTING quotation and/or invoice (Sami: link WO to a
+ *  quotation/invoice that already exists). undefined = keep current, null = unlink.
+ *  Conflicts (already linked elsewhere, customer mismatch, qt/inv mismatch) are rejected. */
+function resolveLinks(core, x, cur, customerId) {
+  const db = core.db;
+  const qtId = x.quotation_id === undefined ? (cur ? cur.quotation_id : null) : V.id(x.quotation_id, 'quotation_id', { req: false });
+  const invId = x.invoice_id === undefined ? (cur ? cur.invoice_id : null) : V.id(x.invoice_id, 'invoice_id', { req: false });
+  let qt = null, inv = null;
+  if (qtId) {
+    qt = db.get('SELECT * FROM quotations WHERE id=?', [qtId]) || fail('NOT_FOUND', { field: 'quotation_id' });
+    if (qt.status === 'cancelled') fail('LINK_CANCELLED', { field: 'quotation_id', number: qt.number });
+    if (qt.work_order_id && (!cur || qt.work_order_id !== cur.id)) fail('LINK_TAKEN', { field: 'quotation_id', number: qt.number });
+    const other = db.get('SELECT number FROM work_orders WHERE quotation_id=? AND id<>?', [qtId, cur ? cur.id : -1]);
+    if (other) fail('LINK_TAKEN', { field: 'quotation_id', number: other.number });
+    if (customerId && qt.customer_id && customerId !== qt.customer_id) fail('LINK_CUSTOMER_MISMATCH', { field: 'quotation_id', number: qt.number });
+  }
+  if (invId) {
+    inv = db.get('SELECT * FROM sales_invoices WHERE id=?', [invId]) || fail('NOT_FOUND', { field: 'invoice_id' });
+    if (inv.kind !== 'invoice' || inv.status === 'cancelled') fail('LINK_CANCELLED', { field: 'invoice_id', number: inv.number || '' });
+    if (inv.work_order_id && (!cur || inv.work_order_id !== cur.id)) fail('LINK_TAKEN', { field: 'invoice_id', number: inv.number || '' });
+    const other = db.get('SELECT number FROM work_orders WHERE invoice_id=? AND id<>?', [invId, cur ? cur.id : -1]);
+    if (other) fail('LINK_TAKEN', { field: 'invoice_id', number: other.number });
+    if (customerId && inv.customer_id && customerId !== inv.customer_id) fail('LINK_CUSTOMER_MISMATCH', { field: 'invoice_id', number: inv.number || '' });
+  }
+  if (qt && inv) {
+    if (qt.invoice_id && qt.invoice_id !== inv.id) fail('LINK_MISMATCH', { field: 'invoice_id', number: qt.number });
+    if (inv.quotation_id && inv.quotation_id !== qt.id) fail('LINK_MISMATCH', { field: 'quotation_id', number: inv.number || '' });
+  }
+  return { qt, inv, qtId: qt ? qt.id : null, invId: inv ? inv.id : null };
+}
+/** Write both sides of the links (and clear the old sides when unlinked/changed). */
+function applyLinks(core, woId, cur, { qt, inv, qtId, invId }) {
+  const db = core.db;
+  if (cur && cur.quotation_id && cur.quotation_id !== qtId) db.run('UPDATE quotations SET work_order_id=NULL WHERE id=? AND work_order_id=?', [cur.quotation_id, woId]);
+  if (cur && cur.invoice_id && cur.invoice_id !== invId) db.run('UPDATE sales_invoices SET work_order_id=NULL WHERE id=? AND work_order_id=?', [cur.invoice_id, woId]);
+  db.run('UPDATE work_orders SET quotation_id=?, invoice_id=? WHERE id=?', [qtId, invId, woId]);
+  if (qt) db.run('UPDATE quotations SET work_order_id=? WHERE id=?', [woId, qt.id]);
+  if (inv) db.run('UPDATE sales_invoices SET work_order_id=?, quotation_id=COALESCE(quotation_id, ?) WHERE id=?', [woId, qtId, inv.id]);
+  if (qt && inv && !qt.invoice_id) db.run('UPDATE quotations SET invoice_id=? WHERE id=?', [inv.id, qt.id]);
+}
 function saveWorkOrder(core, x, { quotation } = {}) {
   V.obj(x); const db = core.db; const s = core.settings();
   Object.assign(x, customerFields(core, x));
@@ -146,6 +186,9 @@ function saveWorkOrder(core, x, { quotation } = {}) {
   const its = items(core, x.items);
   return db.tx(() => {
     let id = x.id ? V.id(x.id, 'id') : null;
+    const cur0 = id ? db.get('SELECT * FROM work_orders WHERE id=?', [id]) : null;
+    if (quotation && x.quotation_id === undefined) x.quotation_id = quotation.id;
+    const links = resolveLinks(core, x, cur0, d.customer_id);
     const rate = id ? db.val('SELECT vat_rate FROM work_orders WHERE id=?', [id]) : (quotation ? quotation.vat_rate : s.vat_rate);
     const t = totals(core, its, rate, !!d.vat_enabled, V.money(x.doc_discount, 'doc_discount', { min: 0, req: false }));
     if (id) {
@@ -160,11 +203,12 @@ function saveWorkOrder(core, x, { quotation } = {}) {
       const number = nextNumber(core, 'WO', d.date);
       const pos = (db.val("SELECT MAX(board_pos) FROM work_orders WHERE status='new'") || 0) + 1000;
       id = db.insert('INSERT INTO work_orders(number,date,due_date,customer_name,customer_phone,customer_id,title,priority,employee_id,quotation_id,notes,vat_enabled,vat_rate,subtotal,vat,total,status,board_pos,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        [number, d.date, d.due_date, d.customer_name, d.customer_phone, d.customer_id, d.title, d.priority, d.employee_id, quotation ? quotation.id : null, d.notes, d.vat_enabled, rate, t.subtotal, t.vat, t.total, 'new', pos, core.userId(), core.nowISO()]);
+        [number, d.date, d.due_date, d.customer_name, d.customer_phone, d.customer_id, d.title, d.priority, d.employee_id, links.qtId, d.notes, d.vat_enabled, rate, t.subtotal, t.vat, t.total, 'new', pos, core.userId(), core.nowISO()]);
       db.run('INSERT INTO work_order_log(work_order_id,ts,user_id,from_status,to_status) VALUES (?,?,?,?,?)', [id, core.nowISO(), core.userId(), null, 'new']);
       core.audit('create', 'work_order', id, { number, total: t.total });
     }
     writeItems(db, 'work_order_items', 'work_order_id', id, t.lines);
+    applyLinks(core, id, cur0, links);
     if (Array.isArray(x.tasks)) saveTasks(core, id, x.tasks);
     return id;
   });
@@ -180,7 +224,8 @@ function getWorkOrder(core, id) {
   w.attachments = db.all("SELECT id, filename, mime, size, created_at FROM attachments WHERE entity='work_order' AND entity_id=? ORDER BY id", [w.id]);
   w.tasks = db.all('SELECT t.*, u.name done_by_name FROM work_order_tasks t LEFT JOIN users u ON u.id=t.done_by WHERE work_order_id=? ORDER BY pos', [w.id]);
   w.progress = progressOf(w);
-  w.invoice = w.invoice_id ? db.get('SELECT id, number, status, total FROM sales_invoices WHERE id=?', [w.invoice_id]) : null;
+  w.invoice = w.invoice_id ? db.get('SELECT id, number, status, total, customer_id FROM sales_invoices WHERE id=?', [w.invoice_id]) : null;
+  w.quotation = w.quotation_id ? db.get('SELECT id, number, status, total, customer_id, customer_name, customer_phone, title FROM quotations WHERE id=?', [w.quotation_id]) : null;
   return w;
 }
 function setWorkOrderStatus(core, id, status, note) {
