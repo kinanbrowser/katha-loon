@@ -33,4 +33,16 @@ async function uploadSnapshot(bytes, name, env = process.env) {
   if (!r.ok) { const e = new Error('SUPABASE_UPLOAD_FAILED'); e.code = 'SUPABASE_UPLOAD_FAILED'; throw e; }
   return { uploaded: name, bytes: bytes.length };
 }
-module.exports = { DEFAULT_URL, config, status, uploadSnapshot };
+const SNAPSHOT_NAME = 'adshop.db.snapshot';
+/** Download the DB snapshot; null when none exists yet (404). Service key from env only. */
+async function downloadSnapshot(name = SNAPSHOT_NAME, env = process.env) {
+  const c = config(env);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const r = await fetch(`${c.url}/storage/v1/object/${c.bucket}/${encodeURIComponent(name)}`, {
+    headers: { authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY },
+  });
+  if (r.status === 404 || r.status === 400) return null;
+  if (!r.ok) { const e = new Error('SUPABASE_DOWNLOAD_FAILED'); e.code = 'SUPABASE_DOWNLOAD_FAILED'; throw e; }
+  return Buffer.from(await r.arrayBuffer());
+}
+module.exports = { DEFAULT_URL, SNAPSHOT_NAME, config, status, uploadSnapshot, downloadSnapshot };

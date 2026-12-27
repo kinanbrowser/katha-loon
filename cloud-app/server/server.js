@@ -26,7 +26,38 @@ const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 
 async function createServer() {
   fs.mkdirSync(DATA_DIR, { recursive: true }); fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const store = await C.db.Store.open(DB_FILE, { backupDir: BACKUP_DIR });
+  let store = await C.db.Store.open(DB_FILE, { backupDir: BACKUP_DIR });
+  // Durable persistence on ephemeral disks (Render free): the Supabase snapshot is the
+  // source of truth across restarts. Restore it when this disk has no account yet
+  // (fresh boot), and upload a new snapshot after every committed change (below).
+  let snapshotDirty = false; let snapshotUploading = null;
+  async function flushSnapshot() {
+    if (!snapshotDirty || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+    if (snapshotUploading) return snapshotUploading;
+    snapshotUploading = (async () => {
+      try {
+        await supabase.uploadSnapshot(store.sealedBytes(), supabase.SNAPSHOT_NAME);
+        snapshotDirty = false;
+      } catch (e) { console.error('snapshot upload failed:', e.code || e.message); }
+      finally { snapshotUploading = null; }
+    })();
+    return snapshotUploading;
+  }
+  function armSnapshot() { store.onCommit = () => { snapshotDirty = true; }; }
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY && !store.val('SELECT COUNT(*) FROM users')) {
+    try {
+      const bytes = await supabase.downloadSnapshot();
+      if (bytes && bytes.length) {
+        try { store.db.close(); } catch (_) {}
+        fs.writeFileSync(DB_FILE, bytes);
+        store = await C.db.Store.open(DB_FILE, { backupDir: BACKUP_DIR });
+        console.log('restored DB snapshot from Supabase, bytes=' + bytes.length);
+      }
+    } catch (e) { console.error('snapshot restore failed:', e.code || e.message); }
+  }
+  armSnapshot();
+  const snapshotTimer = setInterval(() => { flushSnapshot(); }, 30000);
+  if (snapshotTimer.unref) snapshotTimer.unref();
   const sessions = new Map(); const printServices = new Set();
   let queue = Promise.resolve();
   const enqueue = fn => { const r = queue.then(fn, fn); queue = r.catch(() => {}); return r; };
@@ -107,6 +138,7 @@ async function createServer() {
           s.printOrigin = origin;
           return s.api.call(method, arg);
         });
+        await flushSnapshot(); // setup/mutations are durable before we answer
         return sendJson(res, 200, result);
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { ok: false, error: { code: 'BAD_METHOD' } });
@@ -127,7 +159,7 @@ async function createServer() {
     }
   });
   server.ktha = { store, sessions, dbFile: DB_FILE };
-  server.on('close', () => { for (const p of printServices) p.close(); });
+  server.on('close', () => { clearInterval(snapshotTimer); for (const p of printServices) p.close(); });
   return server;
 }
 
