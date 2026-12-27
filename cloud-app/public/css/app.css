@@ -115,7 +115,16 @@ input[type=month].input{direction:ltr}
 [data-theme="dark"] .ibox{background:color-mix(in oklch,var(--surface-2) 30%,transparent)}
 .ibox:has(input:disabled){opacity:.5;cursor:not-allowed}
 .ibox:focus-within{border-color:var(--ring);box-shadow:var(--focus)}
-.ibox input{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 10px;font:inherit;color:var(--text);outline:none}
+.ibox input{flex:1;min-width:0;height:100%;border:0;border-radius:calc(var(--r-lg) - 1px);background:transparent;padding:0 10px;font:inherit;color:var(--text);outline:none}
+/* Chrome autofill paints only the inner <input> (grey/blue, square corners), leaving the adorn/eye
+   segments white so the field outline looks like it sticks out past the filled box (login screenshot
+   2026-12-28). Normalise autofill to the field's own background so the whole .ibox/.input is one
+   uniform box and the focus ring wraps the entire field. */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active{-webkit-box-shadow:0 0 0 1000px var(--surface) inset;-webkit-text-fill-color:var(--text);caret-color:var(--text);transition:background-color 9999s ease-in-out 0s}
+[data-theme="dark"] input:-webkit-autofill,[data-theme="dark"] input:-webkit-autofill:hover,[data-theme="dark"] input:-webkit-autofill:focus,[data-theme="dark"] input:-webkit-autofill:active{-webkit-box-shadow:0 0 0 1000px color-mix(in oklch,var(--surface-2) 30%,var(--surface)) inset}
+/* buttons inside a composite field (password eye): keep their focus ring inside the button,
+   the wrapper already paints the field ring — no second ring sticking out of the field */
+.ibox button:focus-visible{box-shadow:inset var(--focus)}
 .ibox .adorn{display:flex;align-items:center;gap:var(--s15);padding:0 var(--s3);color:var(--text-3);font-size:var(--fs-sm);white-space:nowrap}
 .ibox .adorn svg{color:var(--text-3)}
 .ibox.money input{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;direction:ltr}
